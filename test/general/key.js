@@ -2648,8 +2648,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signPrimaryUser([privateKey]);
       const signatures = await publicKey.verifyPrimaryUser([privateKey]);
-      const publicSigningKey = await publicKey.getVerificationKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(2);
       expect(signatures[0].keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
       expect(signatures[0].valid).to.be.null;
@@ -2673,8 +2673,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signPrimaryUser([privateKey]);
       const signatures = await publicKey.verifyPrimaryUser([wrongKey]);
-      const publicSigningKey = await publicKey.getVerificationKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(2);
       expect(signatures[0].keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
       expect(signatures[0].valid).to.be.null;
@@ -2697,8 +2697,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([privateKey]);
-      const publicSigningKey = await publicKey.getVerificationKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
       expect(signatures[0].keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
@@ -2730,8 +2730,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([wrongKey]);
-      const publicSigningKey = await publicKey.getVerificationKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
       expect(signatures[0].keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
@@ -2762,8 +2762,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([privateKey]);
-      const publicSigningKey = await publicKey.getVerificationKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
       expect(signatures[0].userAttribute).to.be.null;
@@ -2799,8 +2799,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([wrongKey]);
-      const publicSigningKey = await publicKey.getVerificationKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
       expect(signatures[0].userAttribute).to.be.null;
