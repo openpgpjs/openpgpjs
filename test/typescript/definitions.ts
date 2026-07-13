@@ -15,7 +15,7 @@ import {
   readMessage, createMessage, Message, createCleartextMessage,
   encrypt, decrypt, sign, verify, config, enums,
   generateSessionKey, encryptSessionKey, decryptSessionKeys,
-  LiteralDataPacket, PacketList, CompressedDataPacket, SymEncryptedIntegrityProtectedDataPacket, type PublicKeyPacket, PublicSubkeyPacket, type SecretKeyPacket, SecretSubkeyPacket, CleartextMessage,
+  LiteralDataPacket, PacketList, CompressedDataPacket, SymEncryptedIntegrityProtectedDataPacket, type PublicKeyPacket, PublicSubkeyPacket, SecretKeyPacket, SecretSubkeyPacket, CleartextMessage,
   type WebStream, type NodeWebStream
 } from 'openpgp';
 
@@ -208,6 +208,13 @@ import {
   new PacketList<PublicKeyPacket>().push(new PublicSubkeyPacket());
   // @ts-expect-error for incompatible packet type
   new PacketList<SecretKeyPacket>().push(new SecretSubkeyPacket());
+
+  // clearPrivateParams is available on secret key packets
+  const { keyPacket: secretKeyPacket, subkeys: [{ keyPacket: secretSubkeyPacket }] } = await readPrivateKey({ armoredKey: privateKeyArmored });
+  expect(secretKeyPacket).to.be.instanceOf(SecretKeyPacket);
+  expect(secretSubkeyPacket).to.be.instanceOf(SecretSubkeyPacket);
+  (secretKeyPacket as SecretKeyPacket).clearPrivateParams();
+  (secretSubkeyPacket as SecretSubkeyPacket).clearPrivateParams();
 
   expect(LiteralDataPacket.tag).to.equal(enums.packet.literalData);
 
