@@ -2,6 +2,7 @@
  * @access public
  * @exports enums
  */
+// eslint-disable-next-line @typescript-eslint/no-namespace
 namespace enums {
   /** Maps curve names under various standards to one
    * @see {@link https://wiki.gnupg.org/ECC|ECC - GnuPG wiki}
@@ -198,7 +199,7 @@ namespace enums {
    * @enum {Integer}
    * @readonly
    */
-  export const literal = {
+  export const literalFormat = {
     /** Binary data 'b' */
     binary: 0x62,
     /** Text data 't' */
