@@ -2899,7 +2899,7 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signPrimaryUser([privateKey]);
       const signatures = await publicKey.verifyPrimaryUser([privateKey]);
-      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
       const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(2);
       expect(signatures[0].keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
@@ -2924,7 +2924,7 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signPrimaryUser([privateKey]);
       const signatures = await publicKey.verifyPrimaryUser([wrongKey]);
-      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
       const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(2);
       expect(signatures[0].keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
@@ -2948,7 +2948,7 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([privateKey]);
-      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
       const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
@@ -2981,7 +2981,7 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([wrongKey]);
-      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
       const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
@@ -3013,7 +3013,7 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([privateKey]);
-      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
       const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
@@ -3050,7 +3050,7 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([wrongKey]);
-      const publicSigningKey = await publicKey.getCertificationVerificationKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
       const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
@@ -3782,13 +3782,13 @@ PzIEeL7UH3trraFmi+Gq8u4kAA==
     try {
       const pubKey = await openpgp.readKey({ armoredKey: key_with_revoked_third_party_cert });
       const [selfCertification] = await pubKey.verifyPrimaryUser();
-      const verificationKey = await pubKey.getVerificationKey();
+      const verificationKey = await pubKey.getVerificationKey(selfCertification.keyID);
       expect(selfCertification.keyID.toHex()).to.equal(verificationKey.getKeyID().toHex());
       expect(selfCertification.valid).to.be.true;
 
       const certifyingKey = await openpgp.readKey({ armoredKey: certifying_key });
-      const certifyingSigningKey = await certifyingKey.getVerificationKey(undefined, undefined, undefined, { ...openpgp.config, allowMissingKeyFlags: true });
       const signatures = await pubKey.verifyPrimaryUser([certifyingKey]);
+      const certifyingSigningKey = await certifyingKey.getVerificationKey(signatures[1].keyID, undefined, undefined, { ...openpgp.config, allowMissingKeyFlags: true });
       expect(signatures.length).to.equal(2);
       expect(signatures[0].keyID.toHex()).to.equal(verificationKey.getKeyID().toHex());
       expect(signatures[0].valid).to.be.null;
@@ -5189,6 +5189,15 @@ I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
   });
 
   describe('Certification signing/verification key selection', function() {
+    it('Requires a key ID when selecting verification keys', async function () {
+      const key = await openpgp.readKey({ armoredKey: pub_key_arm2 });
+
+      for (const getKey of ['getVerificationKey', 'getCertificationVerificationKey']) {
+        await expect(key[getKey]()).to.be.rejectedWith('Key ID is required for verification');
+        await expect(key[getKey](null)).to.be.rejectedWith('Key ID is required for verification');
+      }
+    });
+
     it('Certifies keys with a certify-only primary key', async function () {
       const certifyingKey = await openpgp.readPrivateKey({
         armoredKey: certify_only_primary_key
