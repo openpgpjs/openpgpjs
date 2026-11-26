@@ -1,6 +1,7 @@
 /** @access public */
 
 import PublicKey from './public_key.js';
+import { getSigningOrVerificationKey } from './key.js';
 import { armor } from '../encoding/armor.js';
 import {
   PacketList,
@@ -82,7 +83,7 @@ class PrivateKey extends PublicKey {
    * @async
    */
   async getSigningKey(keyID = null, date = new Date(), userID = {}, config = defaultConfig) {
-    return this.getSigningOrVerificationKey(true, helper.validateSigningKeyPacket, keyID, date, userID, config);
+    return getSigningOrVerificationKey(this, true, helper.validateSigningKeyPacket, keyID, date, userID, config);
   }
 
   /**
@@ -96,7 +97,7 @@ class PrivateKey extends PublicKey {
    * @async
    */
   async getCertificationSigningKey(keyID = null, date = new Date(), userID = {}, config = defaultConfig) {
-    return this.getSigningOrVerificationKey(true, helper.validateCertificationKeyPacket, keyID, date, userID, config);
+    return getSigningOrVerificationKey(this, true, helper.validateCertificationKeyPacket, keyID, date, userID, config);
   }
 
   /**
