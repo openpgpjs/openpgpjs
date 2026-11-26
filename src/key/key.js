@@ -248,30 +248,36 @@ class Key {
   }
 
   /**
-   * Returns last created key or key by given keyID that is available for verification
-   * @param  {module:type/keyid~KeyID} [keyID] - key ID of a specific key to retrieve
+   * Returns the key with the given keyID that is available for verification
+   * @param  {module:type/keyid~KeyID} keyID - key ID of the key to retrieve
    * @param  {Date} [date] - use the given date to check key validity instead of the current date
    * @param  {Object} [userID] - filter keys for the given user ID
    * @param  {Object} [config] - Full configuration, defaults to openpgp.config
    * @returns {Promise<Key|Subkey>} verification key
-   * @throws if no valid verification key was found
+   * @throws if the key ID is missing or no valid verification key was found
    * @async
    */
-  async getVerificationKey(keyID = null, date = new Date(), userID = {}, config = defaultConfig) {
+  async getVerificationKey(keyID, date = new Date(), userID = {}, config = defaultConfig) {
+    if (!keyID) {
+      throw new Error('Key ID is required for verification');
+    }
     return getSigningOrVerificationKey(this, false, helper.validateSigningKeyPacket, keyID, date, userID, config);
   }
 
   /**
-   * Returns last created key or key by given keyID that is available for certification verification
-   * @param  {module:type/keyid~KeyID} [keyID] - key ID of a specific key to retrieve
+   * Returns the key with the given keyID that is available for certification verification
+   * @param  {module:type/keyid~KeyID} keyID - key ID of the key to retrieve
    * @param  {Date} [date] - use the given date to check key validity instead of the current date
    * @param  {Object} [userID] - filter keys for the given user ID
    * @param  {Object} [config] - Full configuration, defaults to openpgp.config
    * @returns {Promise<Key|Subkey>} certification verification key
-   * @throws if no valid certification verification key was found
+   * @throws if the key ID is missing or no valid certification verification key was found
    * @async
    */
-  async getCertificationVerificationKey(keyID = null, date = new Date(), userID = {}, config = defaultConfig) {
+  async getCertificationVerificationKey(keyID, date = new Date(), userID = {}, config = defaultConfig) {
+    if (!keyID) {
+      throw new Error('Key ID is required for verification');
+    }
     return getSigningOrVerificationKey(this, false, helper.validateCertificationKeyPacket, keyID, date, userID, config);
   }
 
