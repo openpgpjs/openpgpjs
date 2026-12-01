@@ -137,7 +137,8 @@
   },
   "overrides": {
     "@web/dev-server-core": "1.0.1",
-    "@web/test-runner-core": "1.0.0"
+    "@web/test-runner-core": "1.0.0",
+    "better-docs": { "typescript": "$typescript" }
   },
   "repository": {
     "type": "git",
@@ -146,6 +147,7 @@
   "patchedDependencies": {
     "@web/test-runner-core@1.0.0": "patches/@web/test-runner-core@1.0.0.patch",
     "@web/dev-server-core@1.0.1": "patches/@web/dev-server-core@1.0.1.patch",
-    "@web/test-runner-browserstack@1.0.0": "patches/@web/test-runner-browserstack@1.0.0.patch"
+    "@web/test-runner-browserstack@1.0.0": "patches/@web/test-runner-browserstack@1.0.0.patch",
+    "better-docs@2.7.3": "patches/better-docs@2.7.3.patch"
   }
 }
