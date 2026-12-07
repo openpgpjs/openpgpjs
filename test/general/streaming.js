@@ -240,6 +240,32 @@ function tests() {
     expect(decrypted.data).to.deep.equal(util.concatUint8Array(dataChunks));
   });
 
+  it('Encrypt and decrypt larger message roundtrip with padding', async function() {
+    const { dataStream, dataChunks, dataArrived } = getLargeDataStream();
+    const encrypted = await openpgp.encrypt({
+      message: await openpgp.createMessage({ binary: dataStream }),
+      passwords: ['test'],
+      padding: 1024,
+      config: { aeadProtect: true }
+    });
+    // output starts streaming before the input stream ends
+    const reader = stream.getReader(encrypted);
+    expect(await reader.peekBytes(1)).to.have.length(1);
+    dataArrived();
+    reader.releaseLock();
+    const msgAsciiArmored = await stream.readToEnd(encrypted);
+    const message = await openpgp.readMessage({ armoredMessage: msgAsciiArmored });
+    const seipd = message.packets.findPacket(openpgp.enums.packet.symEncryptedIntegrityProtectedData);
+    expect(seipd.version).to.equal(2);
+    const decrypted = await openpgp.decrypt({
+      passwords: ['test'],
+      message,
+      format: 'binary',
+      config: { aeadProtect: true }
+    });
+    expect(decrypted.data).to.deep.equal(util.concatUint8Array(dataChunks));
+  });
+
   it('Input stream should be canceled when canceling encrypted stream', async function() {
     const { dataStream, isCanceled, dataArrived } = getLargeDataStream();
     const encrypted = await openpgp.encrypt({

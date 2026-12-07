@@ -655,6 +655,23 @@ Using the private key:
 })();
 ```
 
+#### Encrypt with padding
+
+To hide the exact message length, the `padding` option rounds the encrypted data up to a multiple of `padding` bytes by appending a Padding packet. It requires AEAD (SEIPDv2) encryption.
+
+```js
+(async () => {
+    const message = await openpgp.createMessage({ text: 'Hello, World!' });
+    const encrypted = await openpgp.encrypt({
+        message,
+        passwords: ['secret stuff'],
+        padding: 256,
+        config: { aeadProtect: true } // required for SEIPDv2
+    });
+    console.log(encrypted); // '-----BEGIN PGP MESSAGE ... END PGP MESSAGE-----'
+})();
+```
+
 ### Documentation
 
 The full documentation is available at [openpgpjs.org](https://docs.openpgpjs.org/).
