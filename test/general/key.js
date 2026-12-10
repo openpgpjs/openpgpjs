@@ -4547,6 +4547,16 @@ VYGdb3eNlV8CfoEC
       expect(newKey.subkeys[0].getAlgorithmInfo().curve).to.be.undefined;
     });
 
+    it('Add a new default subkey to a v6 PQC key', async function() {
+      const userID = { name: 'test', email: 'a@b.com' };
+      const opt = { type: 'pqc', userIDs: [userID], format: 'object', subkeys: [], config: { v6Keys: true } };
+      const { privateKey: key } = await openpgp.generateKey(opt);
+      expect(key.subkeys).to.have.length(0);
+      const newKey = await key.addSubkey();
+      expect(newKey.subkeys[0].keyPacket.version).to.equal(6);
+      expect(newKey.subkeys[0].getAlgorithmInfo().algorithm).to.equal('mlkem768X25519');
+    });
+
     it('Add a new default subkey to a dsa key', async function() {
       const key = await openpgp.readKey({ armoredKey: dsaPrivateKey });
       const total = key.subkeys.length;
@@ -4602,6 +4612,18 @@ I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
       expect(v6Key.subkeys).to.have.length(1);
       await expect(v6Key.addSubkey({ type: 'ecc' })).to.be.rejectedWith(/Cannot generate v6 keys of type 'ecc' with curve curve25519Legacy/);
       expect(v6Key.subkeys).to.have.length(1);
+    });
+
+    it('should throw when trying to add a ML-DSA PQC key to a v4 key', async function() {
+      const v4Key = await openpgp.decryptKey({
+        privateKey: await openpgp.readKey({ armoredKey: priv_key_rsa }),
+        passphrase: 'hello world'
+      });
+      expect(v4Key.keyPacket.version).to.equal(4);
+      expect(v4Key.subkeys).to.have.length(1);
+      // try adding an ML-DSA subkey
+      await expect(v4Key.addSubkey({ type: 'pqc', sign: true })).to.be.rejectedWith(/Cannot generate v4 signing keys of type 'pqc'/);
+      expect(v4Key.subkeys).to.have.length(1);
     });
 
     it('should throw when trying to encrypt a subkey separately from key', async function() {
@@ -4834,11 +4856,15 @@ I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
       expect(decrypted.data).to.be.equal(vData);
     });
 
-    ['curve25519', 'curve448'].forEach(keyType => (
+    [
+      { keyType: 'curve25519' },
+      { keyType: 'curve448' },
+      { keyType: 'pqc', config: { v6Keys: true } }
+    ].forEach(({ keyType, config }) => (
       it(`encrypt/decrypt data with the new subkey correctly using ${keyType}`, async function() {
         const userID = { name: 'test', email: 'a@b.com' };
         const vData = 'the data to encrypted!';
-        const opt = { type: keyType, userIDs: [userID], format: 'object', subkeys:[] };
+        const opt = { type: keyType, userIDs: [userID], format: 'object', subkeys:[], config };
         const { privateKey } = await openpgp.generateKey(opt);
         const total = privateKey.subkeys.length;
         let newPrivateKey = await privateKey.addSubkey();
