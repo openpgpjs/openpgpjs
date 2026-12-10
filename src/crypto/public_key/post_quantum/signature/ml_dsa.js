@@ -41,7 +41,8 @@ export async function sign(algo, mldsaSecretKey, dataDigest) {
   switch (algo) {
     case enums.publicKey.mldsa65Ed25519: {
       const { ml_dsa65 } = await import('../noble_post_quantum.ts');
-      const mldsaSignature = ml_dsa65.sign(dataDigest, mldsaSecretKey);
+      // Pass our own randomness (hedged signing), since noble requires `globalThis.crypto`, which is missing in Node 18
+      const mldsaSignature = ml_dsa65.sign(dataDigest, mldsaSecretKey, { extraEntropy: getRandomBytes(32) });
       return { mldsaSignature };
     }
     default:

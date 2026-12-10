@@ -41,7 +41,8 @@ export async function encaps(algo, mlkemRecipientPublicKey) {
   switch (algo) {
     case enums.publicKey.mlkem768X25519: {
       const { ml_kem768 } = await import('../noble_post_quantum.ts');
-      const { cipherText: mlkemCipherText, sharedSecret: mlkemKeyShare } = ml_kem768.encapsulate(mlkemRecipientPublicKey);
+      // Pass our own randomness, since noble requires `globalThis.crypto`, which is missing in Node 18
+      const { cipherText: mlkemCipherText, sharedSecret: mlkemKeyShare } = ml_kem768.encapsulate(mlkemRecipientPublicKey, getRandomBytes(32));
 
       return { mlkemCipherText, mlkemKeyShare };
     }
