@@ -1,0 +1,16 @@
+--- a/typescript/type-converter.js	
++++ b/typescript/type-converter.js	
+@@ -34,8 +34,13 @@
+   }
+   if (type.members && type.members.length) {
+     return 'object'
+   }
++  // replace TS index-access types with the dotted syntax that JSDoc can parse
++  // (e.g. @param {Enums['armor']} -> {Enums.armor})
++  if (ts.isIndexedAccessTypeNode(type) && ts.isLiteralTypeNode(type.indexType) && ts.isStringLiteral(type.indexType.literal)) {
++    return `${getTypeName(type.objectType, src)}.${type.indexType.literal.text}`
++  }
+   return src.substring(type.pos, type.end).trim()
+ }
+ 
+ /**
