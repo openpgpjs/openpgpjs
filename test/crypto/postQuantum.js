@@ -6,7 +6,7 @@ chaiUse(chaiAsPromised);
 import openpgp from '../initOpenpgp.js';
 import { generateParams, publicKeyEncrypt, publicKeyDecrypt } from '../../src/crypto/crypto.js';
 import { sign, verify } from '../../src/crypto/signature.js';
-import util from '../../src/util.js';
+import * as util from '../../src/util.ts';
 
 // Test vector from https://www.rfc-editor.org/rfc/rfc9980.html#appendix-A.3.1
 const mldsaEd25519AndMlkemX25519PrivateKey = `-----BEGIN PGP PRIVATE KEY BLOCK-----
