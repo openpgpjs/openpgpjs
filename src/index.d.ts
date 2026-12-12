@@ -682,6 +682,8 @@ interface GenerateKeyOptions {
   type?: 'ecc' | 'rsa' | 'curve25519' | 'curve448' | 'pqc';
   curve?: EllipticCurveName;
   rsaBits?: number;
+  /** Security level (NIST category) for PQC keys; ignored for other key types. Defaults to 3. */
+  securityLevel?: 3 | 5;
   keyExpirationTime?: number;
   date?: Date;
   subkeys?: SubkeyOptions[];
@@ -691,7 +693,7 @@ interface GenerateKeyOptions {
 }
 export type KeyOptions = GenerateKeyOptions;
 
-export interface SubkeyOptions extends Pick<GenerateKeyOptions, 'type' | 'curve' | 'rsaBits' | 'keyExpirationTime' | 'date' | 'config'> {
+export interface SubkeyOptions extends Pick<GenerateKeyOptions, 'type' | 'curve' | 'rsaBits' | 'securityLevel' | 'keyExpirationTime' | 'date' | 'config'> {
   sign?: boolean;
 }
 

@@ -39,8 +39,11 @@ import { checkKeyRequirements } from './key/helper.js';
  * @param {Object} options
  * @param {Object|Array<Object>} options.userIDs - User IDs as objects: `{ name: 'Jo Doe', email: 'info@jo.com' }`
  * @param {'rsa'|'ecc'|'curve25519'|'curve448'|'pqc'} [options.type='ecc'] - The key algorithm type: RSA, ECC (default for v4 keys), Curve25519 (new format, default for v6 keys), Curve448 or PQC.
- *                                                                           When PQC is selected, an ML-DSA-65+Ed25519 & ML-KEM-768+X25519 key is generated.
+ *                                                                           When PQC is selected, the algorithms are determined by `options.securityLevel`.
  *                                                                           Note: Curve25519 (new format), Curve448 and PQC are not widely supported yet.
+ * @param {3|5} [options.securityLevel=3] - Security level (NIST category) for PQC keys:
+ *                                          3 for ML-DSA-65+Ed25519 & ML-KEM-768+X25519, 5 for ML-DSA-87+Ed448 & ML-KEM-1024+X448.
+ *                                          Ignored for other key types.
  * @param {String} [options.passphrase=(not protected)] - The passphrase used to encrypt the generated private key. If omitted or empty, the key won't be encrypted.
  * @param {Number} [options.rsaBits=4096] - Number of bits for RSA keys
  * @param {String} [options.curve='curve25519Legacy'] - Elliptic curve for ECC keys:
@@ -58,7 +61,7 @@ import { checkKeyRequirements } from './key/helper.js';
  * @async
  * @static
  */
-export async function generateKey({ userIDs = [], passphrase, type, curve, rsaBits = 4096, keyExpirationTime = 0, date = new Date(), subkeys = [{}], format = 'armored', signatureNotations = [], config, ...rest }) {
+export async function generateKey({ userIDs = [], passphrase, type, curve, rsaBits = 4096, securityLevel, keyExpirationTime = 0, date = new Date(), subkeys = [{}], format = 'armored', signatureNotations = [], config, ...rest }) {
   config = { ...defaultConfig, ...config }; checkConfig(config);
   if (!type && !curve) {
     type = config.v6Keys ? 'curve25519' : 'ecc'; // default to new curve25519 for v6 keys (legacy curve25519 cannot be used with them)
@@ -77,7 +80,7 @@ export async function generateKey({ userIDs = [], passphrase, type, curve, rsaBi
     throw new Error(`rsaBits should be at least ${config.minRSABits}, got: ${rsaBits}`);
   }
 
-  const options = { userIDs, passphrase, type, rsaBits, curve, keyExpirationTime, date, subkeys, signatureNotations };
+  const options = { userIDs, passphrase, type, rsaBits, curve, securityLevel, keyExpirationTime, date, subkeys, signatureNotations };
 
   try {
     const { key, revocationCertificate } = await generate(options, config);

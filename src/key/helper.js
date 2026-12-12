@@ -409,6 +409,7 @@ export function sanitizeKeyOptions(options, subkeyDefaults = {}) {
   options.type = options.type || subkeyDefaults.type;
   options.curve = options.curve || subkeyDefaults.curve;
   options.rsaBits = options.rsaBits || subkeyDefaults.rsaBits;
+  options.securityLevel = options.securityLevel !== undefined ? options.securityLevel : subkeyDefaults.securityLevel;
   options.keyExpirationTime = options.keyExpirationTime !== undefined ? options.keyExpirationTime : subkeyDefaults.keyExpirationTime;
   options.passphrase = isString(options.passphrase) ? options.passphrase : subkeyDefaults.passphrase;
   options.date = options.date || subkeyDefaults.date;
@@ -417,10 +418,16 @@ export function sanitizeKeyOptions(options, subkeyDefaults = {}) {
 
   switch (options.type) {
     case 'pqc':
-      if (options.sign) {
-        options.algorithm = enums.publicKey.mldsa65Ed25519;
-      } else {
-        options.algorithm = enums.publicKey.mlkem768X25519;
+      // `securityLevel` is the NIST security category of the PQC component, and it is ignored for other key types
+      switch (options.securityLevel !== undefined ? options.securityLevel : 3) {
+        case 3:
+          options.algorithm = options.sign ? enums.publicKey.mldsa65Ed25519 : enums.publicKey.mlkem768X25519;
+          break;
+        case 5:
+          options.algorithm = options.sign ? enums.publicKey.mldsa87Ed448 : enums.publicKey.mlkem1024X448;
+          break;
+        default:
+          throw new Error(`Unsupported security level for keys of type 'pqc': ${options.securityLevel}`);
       }
       break;
     case 'ecc': // NB: this case also handles legacy eddsa and x25519 keys, based on `options.curve`
