@@ -2559,6 +2559,48 @@ function versionSpecificTests() {
     expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('ed448');
   });
 
+  it('Generate PQC key - default security level', async function() {
+    const userID = { name: 'test', email: 'a@b.com' };
+    const opt = { type: 'pqc', userIDs: [userID], format: 'object', config: { v6Keys: true } };
+    const { privateKey: key } = await openpgp.generateKey(opt);
+    expect(key.getAlgorithmInfo().algorithm).to.equal('mldsa65Ed25519');
+    expect(key.subkeys).to.have.length(1);
+    expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('mlkem768X25519');
+  });
+
+  it('Generate PQC key - security level 5, inherited by subkeys', async function() {
+    const userID = { name: 'test', email: 'a@b.com' };
+    const opt = { type: 'pqc', securityLevel: 5, userIDs: [userID], format: 'object', subkeys: [{}, { sign: true }], config: { v6Keys: true } };
+    const { privateKey: key } = await openpgp.generateKey(opt);
+    expect(key.getAlgorithmInfo().algorithm).to.equal('mldsa87Ed448');
+    expect(key.subkeys).to.have.length(2);
+    expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('mlkem1024X448');
+    expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal('mldsa87Ed448');
+  });
+
+  it('Generate PQC key - security level overridden for a subkey', async function() {
+    const userID = { name: 'test', email: 'a@b.com' };
+    const opt = { type: 'pqc', securityLevel: 5, userIDs: [userID], format: 'object', subkeys: [{ securityLevel: 3 }], config: { v6Keys: true } };
+    const { privateKey: key } = await openpgp.generateKey(opt);
+    expect(key.getAlgorithmInfo().algorithm).to.equal('mldsa87Ed448');
+    expect(key.subkeys).to.have.length(1);
+    expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('mlkem768X25519');
+  });
+
+  it('Generate PQC key - throws on unsupported security level', async function() {
+    const userID = { name: 'test', email: 'a@b.com' };
+    const opt = { type: 'pqc', securityLevel: 4, userIDs: [userID], format: 'object', config: { v6Keys: true } };
+    await expect(openpgp.generateKey(opt)).to.be.rejectedWith(/Unsupported security level for keys of type 'pqc': 4/);
+  });
+
+  it('Generate non-PQC key - security level is ignored', async function() {
+    const userID = { name: 'test', email: 'a@b.com' };
+    const opt = { type: 'curve448', securityLevel: 4, userIDs: [userID], format: 'object' };
+    const { privateKey: key } = await openpgp.generateKey(opt);
+    expect(key.getAlgorithmInfo().algorithm).to.equal('ed448');
+    expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('x448');
+  });
+
   it('Generate key - one signing subkey', function() {
     const v6Key = openpgp.config.v6Keys;
     const userID = { name: 'test', email: 'a@b.com' };
@@ -4613,6 +4655,28 @@ I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
       expect(v4Key.subkeys).to.have.length(1);
       // try adding an ML-DSA subkey
       await expect(v4Key.addSubkey({ type: 'pqc', sign: true })).to.be.rejectedWith(/Cannot generate v4 signing keys of type 'pqc'/);
+      expect(v4Key.subkeys).to.have.length(1);
+    });
+
+    it('Add a PQC subkey with an explicit security level to a non-PQC v6 key', async function() {
+      const userID = { name: 'test', email: 'a@b.com' };
+      const opt = { type: 'curve25519', userIDs: [userID], format: 'object', subkeys: [], config: { v6Keys: true } };
+      const { privateKey: key } = await openpgp.generateKey(opt);
+      const newKeyLevel5 = await key.addSubkey({ type: 'pqc', securityLevel: 5 });
+      expect(newKeyLevel5.subkeys[0].keyPacket.version).to.equal(6);
+      expect(newKeyLevel5.subkeys[0].getAlgorithmInfo().algorithm).to.equal('mlkem1024X448');
+      const newKeyDefaultLevel = await key.addSubkey({ type: 'pqc' });
+      expect(newKeyDefaultLevel.subkeys[0].getAlgorithmInfo().algorithm).to.equal('mlkem768X25519');
+    });
+
+    it('should throw when trying to add an ML-KEM-1024+X448 subkey to a v4 key', async function() {
+      const v4Key = await openpgp.decryptKey({
+        privateKey: await openpgp.readKey({ armoredKey: priv_key_rsa }),
+        passphrase: 'hello world'
+      });
+      expect(v4Key.keyPacket.version).to.equal(4);
+      // ML-KEM-768+X25519 may be used in v4 subkeys, but ML-KEM-1024+X448 is v6-only
+      await expect(v4Key.addSubkey({ type: 'pqc', securityLevel: 5 })).to.be.rejectedWith(/Cannot generate v4 ML-KEM-1024 \+ X448 keys/);
       expect(v4Key.subkeys).to.have.length(1);
     });
 
