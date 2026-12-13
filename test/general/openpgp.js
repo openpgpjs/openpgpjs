@@ -2378,6 +2378,16 @@ oR7Vxyfuje3vAyEbef1gyfMN/RkIVbMKSiwy3A2W9AEA6QcBF5zUvwmHPpA4
   });
 
   describe('encrypt - unit tests', function() {
+    // Serialized SEIPDv2 packet minus the encrypted plaintext: version, cipher, AEAD algo and
+    // chunk size octets, salt, one tag per chunk and a final tag (single chunk in these tests).
+    const SEIPDV2_SINGLE_CHUNK_OVERHEAD = 4 + 32 + 16 + 16;
+    const getPaddedPlaintextLength = async armoredMessage => {
+      const parsed = await openpgp.readMessage({ armoredMessage });
+      const seipd = parsed.packets.findPacket(openpgp.enums.packet.symEncryptedIntegrityProtectedData);
+      expect(seipd.version).to.equal(2);
+      return (await stream.readToEnd(seipd.write())).length - SEIPDV2_SINGLE_CHUNK_OVERHEAD;
+    };
+
     it('should output message of expected format', async function() {
       const passwords = 'password';
       const text = 'test';
@@ -2533,6 +2543,104 @@ k0mXubZvyl4GBg==
       expect(seipd).to.be.instanceOf(openpgp.SymEncryptedIntegrityProtectedDataPacket);
       expect(seipd.version).to.equal(2);
       expect(seipd.aeadAlgorithm).to.equal(openpgp.enums.aead.ocb);
+    });
+
+    it('pads the message to a multiple of `padding` bytes (SEIPDv2)', async function() {
+      const passwords = 'password';
+      const config = { aeadProtect: true };
+
+      const paddedLengths = [];
+      for (const textLength of [0, 1, 100, 300, 1000]) {
+        const text = 'a'.repeat(textLength);
+        const armoredMessage = await openpgp.encrypt({
+          message: await openpgp.createMessage({ text }),
+          passwords,
+          padding: 256,
+          config
+        });
+        const paddedLength = await getPaddedPlaintextLength(armoredMessage);
+        expect(paddedLength % 256).to.equal(0);
+        paddedLengths.push(paddedLength);
+        const decrypted = await openpgp.decrypt({
+          message: await openpgp.readMessage({ armoredMessage }),
+          passwords,
+          config
+        });
+        expect(decrypted.data).to.equal(text);
+      }
+      // messages whose unpadded plaintext falls in the same bucket produce identical lengths
+      expect(paddedLengths[0]).to.equal(paddedLengths[1]);
+      expect(paddedLengths[1]).to.equal(paddedLengths[2]);
+      expect(paddedLengths[2]).to.be.lessThan(paddedLengths[3]);
+      expect(paddedLengths[3]).to.be.lessThan(paddedLengths[4]);
+    });
+
+    it('pads the message after signing and compression', async function() {
+      const passwords = 'password';
+      const config = { aeadProtect: true, preferredCompressionAlgorithm: openpgp.enums.compression.zlib, minRSABits: 1024 };
+      const privateKey = await openpgp.decryptKey({
+        privateKey: await openpgp.readKey({ armoredKey: priv_key }),
+        passphrase
+      });
+      const text = 'a'.repeat(300);
+      const armoredMessage = await openpgp.encrypt({
+        message: await openpgp.createMessage({ text }),
+        passwords,
+        signingKeys: privateKey,
+        padding: 256,
+        config
+      });
+      expect((await getPaddedPlaintextLength(armoredMessage)) % 256).to.equal(0);
+      const decrypted = await openpgp.decrypt({
+        message: await openpgp.readMessage({ armoredMessage }),
+        passwords,
+        verificationKeys: privateKey,
+        config
+      });
+      expect(decrypted.data).to.equal(text);
+      expect(decrypted.signatures).to.have.length(1);
+    });
+
+    it('supports a padding size larger than 65536 bytes', async function() {
+      const passwords = 'password';
+      const config = { aeadProtect: true };
+      const text = 'test';
+      const armoredMessage = await openpgp.encrypt({
+        message: await openpgp.createMessage({ text }),
+        passwords,
+        padding: 100000,
+        config
+      });
+      expect((await getPaddedPlaintextLength(armoredMessage)) % 100000).to.equal(0);
+      const decrypted = await openpgp.decrypt({
+        message: await openpgp.readMessage({ armoredMessage }),
+        passwords,
+        config
+      });
+      expect(decrypted.data).to.equal(text);
+    });
+
+    it('throws an error when padding is used without AEAD (SEIPDv2) encryption', async function() {
+      const passwords = 'password';
+      const message = await openpgp.createMessage({ text: 'test' });
+      await expect(openpgp.encrypt({
+        message,
+        passwords,
+        padding: 256,
+        config: { aeadProtect: false }
+      })).to.be.rejectedWith(/Padding requires AEAD/);
+    });
+
+    it('throws an error for invalid padding values', async function() {
+      const passwords = 'password';
+      for (const padding of [0, -1, 1.5, '256', NaN]) {
+        await expect(openpgp.encrypt({
+          message: await openpgp.createMessage({ text: 'test' }),
+          passwords,
+          padding,
+          config: { aeadProtect: true }
+        })).to.be.rejectedWith(/Invalid padding option/);
+      }
     });
 
     it('should support encrypting to a key without features (missing SEIPDv1 feature)', async function () {

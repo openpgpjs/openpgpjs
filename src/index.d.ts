@@ -297,7 +297,7 @@ export class Message<T extends MaybeStream<Data>> {
   /** Encrypt the message
       @param encryptionKeys array of public keys, used to encrypt the message
   */
-  public encrypt(encryptionKeys?: PublicKey[], passwords?: string[], sessionKeys?: SessionKey[], wildcard?: boolean, encryptionKeyIDs?: KeyID[], date?: Date, userIDs?: UserID[], config?: Config): Promise<Message<MaybeStream<Data>>>;
+  public encrypt(encryptionKeys?: PublicKey[], passwords?: string[], sessionKeys?: SessionKey[], wildcard?: boolean, encryptionKeyIDs?: KeyID[], date?: Date, userIDs?: UserID[], config?: Config, padding?: number): Promise<Message<MaybeStream<Data>>>;
 
   /** Returns the key IDs of the keys to which the session key is encrypted
    */
@@ -601,6 +601,8 @@ export interface EncryptOptions {
   encryptionUserIDs?: MaybeArray<UserID>;
   /** (optional) array of notations to add to the signatures, e.g. { name: 'test@example.org', value: new TextEncoder().encode('test'), humanReadable: true, critical: false } */
   signatureNotations?: MaybeArray<RawNotation>;
+  /** (optional) pad the encrypted data with a Padding packet so that its plaintext length is a multiple of this many bytes, hiding the exact message length. Requires AEAD (SEIPDv2) */
+  padding?: number;
   config?: PartialConfig;
 }
 
