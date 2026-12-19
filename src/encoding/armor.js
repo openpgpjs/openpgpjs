@@ -372,7 +372,9 @@ export function armor(messageType, body, partIndex, partTotal, customComment, em
     case enums.armor.signed:
       result.push('-----BEGIN PGP SIGNED MESSAGE-----\n');
       result.push(hash ? `Hash: ${hash}\n\n` : '\n');
-      result.push(text.replace(/^-/mg, '- -'));
+      // Dash-escape only the lines that start with '-'. A line ends at '\n' only, so do not use the `m` flag:
+      // `^` would also match after U+2028 and U+2029, and insert the escape in the middle of a line.
+      result.push(text.replace(/(^|\n)-/g, '$1- -'));
       result.push('\n-----BEGIN PGP SIGNATURE-----\n');
       result.push(addheader(customComment, config));
       result.push(encodeBase64(body));
