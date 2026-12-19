@@ -1829,6 +1829,29 @@ ${armoredSignature}
     expect(await signatures[0].verified).to.be.true;
   });
 
+  it('Sign and verify cleartext signed message with a dash after a Unicode line separator', async function() {
+    const pubKey = await openpgp.readKey({ armoredKey: pub_key_arm2 });
+    const privKey = await openpgp.decryptKey({
+      privateKey: await openpgp.readKey({ armoredKey: priv_key_arm2 }),
+      passphrase: 'hello world'
+    });
+    const config = { minRSABits: 1024 };
+
+    // U+2028 and U+2029 do not end a line in OpenPGP, so only a dash at the start of a '\n'-terminated line is escaped
+    for (const text of ['one\u2028-two', 'one\u2029-two', 'one\u2028----- BEGIN\n-three']) {
+      const message = await openpgp.createCleartextMessage({ text });
+      const cleartextMessage = await openpgp.sign({ message, signingKeys: privKey, config, format: 'armored' });
+      const { signatures, data } = await openpgp.verify({
+        message: await openpgp.readCleartextMessage({ cleartextMessage }),
+        verificationKeys: [pubKey],
+        config
+      });
+      expect(data).to.equal(text);
+      expect(signatures).to.have.length(1);
+      expect(await signatures[0].verified).to.be.true;
+    }
+  });
+
   it('Does not emit headers for v6 cleartext message', async function() {
     const v6PrivateKey = await openpgp.readKey({ armoredKey: `-----BEGIN PGP PRIVATE KEY BLOCK-----
 
