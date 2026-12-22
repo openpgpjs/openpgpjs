@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     container:
-      image: ghcr.io/protonmail/openpgp-interop-test-docker:v2.0.0
+      image: ghcr.io/protonmail/openpgp-interop-test-docker:v2.0.1
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.github_token }}
@@ -22,8 +22,7 @@ jobs:
       # the interop image does not include Node.js
       - uses: actions/setup-node@v6
         with:
-          # pinned since newer Node.js versions (resolved from the `package.json` range) require libatomic, which the interop image lacks
-          node-version: 24
+          node-version-file: package.json
       # check out pull request branch
       - name: Checkout openpgpjs-branch
         uses: actions/checkout@v6
