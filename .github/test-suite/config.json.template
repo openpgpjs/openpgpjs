@@ -8,7 +8,7 @@
         }
       },
       {
-        "id": "sop-openpgpjs-main",
+        "id": "sop-openpgpjs-v6",
         "path": "__SOP_OPENPGPJS__",
         "env": {
           "OPENPGPJS_PATH": "__OPENPGPJS_MAIN__",
