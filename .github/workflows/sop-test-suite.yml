@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     container: 
-      image: ghcr.io/protonmail/openpgp-interop-test-docker:v2.0.0
+      image: ghcr.io/protonmail/openpgp-interop-test-docker:v2.0.1
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.github_token }}
