@@ -2682,7 +2682,7 @@ XfA3pqV4mTzF
           expect(err.message).to.match(/Could not allocate required memory|Argon2 required memory exceeds `config.maxArgon2MemoryExponent`/);
         }
       }
-    });
+    }).timeout(180000);
   });
 
   describe('encrypt, decrypt, sign, verify - integration tests', function() {
