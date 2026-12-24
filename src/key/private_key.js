@@ -281,6 +281,8 @@ function getDefaultSubkeyType(algoName) {
       return 'curve25519';
     case enums.publicKey.ed448:
       return 'curve448';
+    case enums.publicKey.mldsa65Ed25519:
+      return 'pqc';
     default:
       throw new Error('Unsupported algorithm');
   }
