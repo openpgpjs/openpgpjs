@@ -37,6 +37,15 @@ import {
   const privateKeys = [privateKey];
   const publicKeys = [privateKey.toPublic()];
 
+  // Generate PQC keys with a given security level
+  const { privateKey: pqcPrivateKey } = await generateKey({
+    type: 'pqc', securityLevel: 5, userIDs: [{ email: 'user@corp.co' }], subkeys: [{ securityLevel: 3 }], config: { v6Keys: true }, format: 'object'
+  });
+  expect(pqcPrivateKey.getAlgorithmInfo().algorithm).to.equal('mldsa87Ed448');
+  await privateKey.addSubkey({ type: 'pqc', securityLevel: 5 });
+  // @ts-expect-error for unsupported security level
+  try { await generateKey({ type: 'pqc', securityLevel: 4, userIDs: [{ email: 'user@corp.co' }], config: { v6Keys: true } }); } catch {}
+
   // Parse keys
   expect(await readKeys({ armoredKeys: publicKeyArmored })).to.have.lengthOf(1);
   const parsedKey: Key = await readKey({ armoredKey: publicKeyArmored });

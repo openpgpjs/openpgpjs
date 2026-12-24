@@ -69,11 +69,12 @@ function createKey(packetlist) {
 
 
 /**
- * Generates a new OpenPGP key. Supports RSA and ECC keys, as well as the newer Curve448 and Curve25519 keys.
+ * Generates a new OpenPGP key. Supports RSA and ECC keys, as well as the newer Curve448, Curve25519 and PQC keys.
  * By default, primary and subkeys will be of same type.
- * @param {ecc|rsa|curve448|curve25519} options.type                  The primary key algorithm type: ECC, RSA, Curve448 or Curve25519 (new format).
+ * @param {ecc|rsa|curve448|curve25519|pqc} options.type              The primary key algorithm type: ECC, RSA, Curve448, Curve25519 (new format) or PQC.
  * @param {String}  options.curve                 Elliptic curve for ECC keys
  * @param {Integer} options.rsaBits               Number of bits for RSA keys
+ * @param {3|5}     options.securityLevel         Security level (NIST category) for PQC keys
  * @param {Array<String|Object>} options.userIDs  User IDs as strings or objects: 'Jo Doe <info@jo.com>' or { name:'Jo Doe', email:'info@jo.com' }
  * @param {String}  options.passphrase            Passphrase used to encrypt the resulting private key
  * @param {Number}  options.keyExpirationTime     (optional) Number of seconds from the key creation time after which the key expires
