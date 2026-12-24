@@ -1,6 +1,7 @@
 /** @access public */
 
 import PublicKey from './public_key.js';
+import { getSigningOrVerificationKey } from './key.js';
 import { armor } from '../encoding/armor.js';
 import {
   PacketList,
@@ -69,6 +70,34 @@ class PrivateKey extends PublicKey {
     // An ASCII-armored Transferable Public Key packet sequence of a v6 key MUST NOT contain a CRC24 footer.
     const emitChecksum = this.keyPacket.version !== 6;
     return armor(enums.armor.privateKey, this.toPacketList().write(), undefined, undefined, undefined, emitChecksum, config);
+  }
+
+  /**
+   * Returns last created key or key by given keyID that is available for signing
+   * @param  {module:type/keyid~KeyID} [keyID] - key ID of a specific key to retrieve
+   * @param  {Date} [date] - use the given date to check key validity instead of the current date
+   * @param  {Object} [userID] - filter keys for the given user ID
+   * @param  {Object} [config] - Full configuration, defaults to openpgp.config
+   * @returns {Promise<Key|Subkey>} signing key
+   * @throws if no valid signing key was found
+   * @async
+   */
+  async getSigningKey(keyID = null, date = new Date(), userID = {}, config = defaultConfig) {
+    return getSigningOrVerificationKey(this, true, helper.validateSigningKeyPacket, keyID, date, userID, config);
+  }
+
+  /**
+   * Returns last created key or key by given keyID that is available for certification signing
+   * @param  {module:type/keyid~KeyID} [keyID] - key ID of a specific key to retrieve
+   * @param  {Date} [date] - use the given date to check key validity instead of the current date
+   * @param  {Object} [userID] - filter keys for the given user ID
+   * @param  {Object} [config] - Full configuration, defaults to openpgp.config
+   * @returns {Promise<Key|Subkey>} certification signing key
+   * @throws if no valid certification signing key was found
+   * @async
+   */
+  async getCertificationSigningKey(keyID = null, date = new Date(), userID = {}, config = defaultConfig) {
+    return getSigningOrVerificationKey(this, true, helper.validateCertificationKeyPacket, keyID, date, userID, config);
   }
 
   /**
@@ -146,6 +175,12 @@ class PrivateKey extends PublicKey {
       throw new Error('Cannot validate a public key');
     }
 
+    const keys = this.getKeys();
+    const allDummies = keys.map(key => key.keyPacket.isDummy()).every(Boolean);
+    if (allDummies) {
+      throw new Error('Cannot validate an all-gnu-dummy key');
+    }
+
     let signingKeyPacket;
     if (!this.keyPacket.isDummy()) {
       signingKeyPacket = this.keyPacket;
@@ -154,9 +189,8 @@ class PrivateKey extends PublicKey {
        * It is enough to validate any signing keys
        * since its binding signatures are also checked
        */
-      const signingKey = await this.getSigningKey(null, null, undefined, { ...config, rejectPublicKeyAlgorithms: new Set(), minRSABits: 0 });
-      // This could again be a dummy key
-      if (signingKey && !signingKey.keyPacket.isDummy()) {
+      const signingKey = await this.getSigningKey(null, null, undefined, { ...config, rejectPublicKeyAlgorithms: new Set(), minRSABits: 0 }).catch(() => {});
+      if (signingKey) {
         signingKeyPacket = signingKey.keyPacket;
       }
     }
@@ -164,13 +198,7 @@ class PrivateKey extends PublicKey {
     if (signingKeyPacket) {
       return signingKeyPacket.validate();
     } else {
-      const keys = this.getKeys();
-      const allDummies = keys.map(key => key.keyPacket.isDummy()).every(Boolean);
-      if (allDummies) {
-        throw new Error('Cannot validate an all-gnu-dummy key');
-      }
-
-      return Promise.all(keys.map(key => key.keyPacket.validate()));
+      return Promise.all(keys.map(key => key.keyPacket.isDummy() || key.keyPacket.validate()));
     }
   }
 

@@ -36,6 +36,12 @@ import {
   expect(typeof revocationCertificate).to.equal('string');
   const privateKeys = [privateKey];
   const publicKeys = [privateKey.toPublic()];
+  await publicKey.getVerificationKey(publicKey.getKeyID());
+  await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
+  // @ts-expect-error key ID is required
+  try { await publicKey.getVerificationKey(); } catch {}
+  // @ts-expect-error key ID is required
+  try { await publicKey.getCertificationVerificationKey(); } catch {}
 
   // Parse keys
   expect(await readKeys({ armoredKeys: publicKeyArmored })).to.have.lengthOf(1);

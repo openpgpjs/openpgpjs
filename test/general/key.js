@@ -10,6 +10,257 @@ import * as util from '../../src/util.ts';
 import { getPreferredCipherSuite, getPreferredHashAlgo } from '../../src/key/index.js';
 import KeyID from '../../src/type/keyid.js';
 
+const certify_only_primary_key = `-----BEGIN PGP PRIVATE KEY BLOCK-----
+
+xVgEZZIAgBYJKwYBBAHaRw8BAQdAUrIBSprraGzIeESl6stZkercoB1u2qZTY2/S
+jhI0RgUAAQDhrFsv5gX2AU7w5yetk3cLFiU4znXrnq94oE4tzxXNYQ+bzQ5DZXJ0
+aWZ5aW5nIEtlecLAAQQTFgoAcwWCZZIAgAkQj6zBMAH0sJFFFAAAAAAAHAAgc2Fs
+dEBub3RhdGlvbnMub3BlbnBncGpzLm9yZ3DS2QaOOtG1vJ2H4DKOO1XauBEweQWI
+hNV/IE2PmVaCAhkBApsBFiEEDMizLXvNWEDcIQ1Sj6zBMAH0sJEAAJc8AP9ErcLv
+hCUaI2kq+5x/aTObdKE02KoxooZZZ/J8v6CvQAD8C9GFHD7cMM6ywszwz1lK0PBy
+HtQzkCnHPPtZJtvEowTHWARlkgCAFgkrBgEEAdpHDwEBB0CnsG/zfsfDHUA6V6d2
+SJDv7wW7PW8H9JTz1u5KX7hGzwABAPUPPqcIy5Q9UEy0AgduDHEXSH1fIE2DRal5
+WO0YCG/EC/zCwLsEGBYKAS0FgmWSAIAJEI+swTAB9LCRRRQAAAAAABwAIHNhbHRA
+bm90YXRpb25zLm9wZW5wZ3Bqcy5vcmes+WYKOG27QrTpr7o4TO7wgmbd3sYCq+G7
+HX+c/XoEOAKbArygBBkWCgBtBYJlkgCACRByf/lRjifGHEUUAAAAAAAcACBzYWx0
+QG5vdGF0aW9ucy5vcGVucGdwanMub3JnFliY8f2/iWAczMJvblYEktoWLbjne65I
+52ZC84ybxLgWIQS2VDgaxfgPEF+k2rNyf/lRjifGHAAATfgA/R7/DmIJVoGlA2bX
+FKKm6s9iAhd1HO5b14NZjObmRAOpAQDZXnV4OC21GHuy2niFSfgQO/+R5WiEYfAC
+1/5ARineABYhBAzIsy17zVhA3CENUo+swTAB9LCRAAB6lAD/Q1TGuHxsNSDsKOr3
+Djrk28ynLPyKItzfZ15Eyg8rJBsA/irlpLgs9b7wBpgQMhc2RDQ3DKHVUJLQx8ga
+gAIn4iAH
+=9v4U
+-----END PGP PRIVATE KEY BLOCK-----`;
+
+const sign_only_key = `-----BEGIN PGP PRIVATE KEY BLOCK-----
+
+xVgEZZIAgBYJKwYBBAHaRw8BAQdAv16I6kkef1xqn+eM4OA3QRh2Ylclpsj84rQq
+/ZaSX6wAAQDq79k1Sjoq0xoaC6QSf/1sB84vtCbGQLDZ0aQ3UhAo7Q7WzQtTaWdu
+aW5nIEtlecLAAQQTFgoAcwWCZZIAgAkQeHaUjSXCHF5FFAAAAAAAHAAgc2FsdEBu
+b3RhdGlvbnMub3BlbnBncGpzLm9yZxc7r5Z8sIhWUlfH2JYQLXY4tvV42i5epwtw
+JTIX30j9AhkBApsCFiEEZneE4+u9JES8g6qPeHaUjSXCHF4AAHfxAQC0A/NNuBTk
+WaKltgq5C19YLA6DeuQqgYs+FtP3CHA6+AEAkxGrzt1vNIPvCqpJ43CJMK5l8bFm
+j1ygnE0y9zMbEQc=
+=n3hy
+-----END PGP PRIVATE KEY BLOCK-----`;
+
+const certify_only_subkey_key = [
+  '-----BEGIN PGP PRIVATE KEY BLOCK-----',
+  '',
+  'xVgEZZIAgBYJKwYBBAHaRw8BAQdAWW9D3z4Trav9N7d+6mh+XDqkGimwLafn+uSd',
+  'eJ9r8tUAAQC2qAnT+87SLAQKlN59R7wZWpc6rGM2f2+e7N2gVgRXUw+EzQ5DZXJ0',
+  'aWZ5aW5nIEtlecLAAQQTFgoAcwWCZZIAgAkQYUNFgo0SMLhFFAAAAAAAHAAgc2Fs',
+  'dEBub3RhdGlvbnMub3BlbnBncGpzLm9yZ8loKjO8KcUc6JDSvpxKPFprKf3qBTx9',
+  '3fFe9/VXlWNYAhkBApsCFiEExNq70m7aJO3Eqgw1YUNFgo0SMLgAAEVUAQC+ails',
+  '9ygWhdbu9AVJdLO0AjzFb3alylxZsveApX3NhgEA6MH8SzEO3gHy42EU5qGnNfx0',
+  'HakuWM3ZJfcV9JJkJArHWARlkgCAFgkrBgEEAdpHDwEBB0D/AjQwf4I6WhCu8abw',
+  'tjQDXnUziNL6sia+sLHVtFemMAABAL+RffyGA/jZyIt6xlpcfwRc88/2gp1AYUcm',
+  'V2aFKZCPELvCwLsEGBYKAS0FgmWSAIAJEGFDRYKNEjC4RRQAAAAAABwAIHNhbHRA',
+  'bm90YXRpb25zLm9wZW5wZ3Bqcy5vcmePT9ehvLR2xbNxQuOiwg+npiZonZ4KKqXz',
+  'oeEETjUAYwKbAbygBBkWCgBtBYJlkgCACRDUERpn4hUJp0UUAAAAAAAcACBzYWx0',
+  'QG5vdGF0aW9ucy5vcGVucGdwanMub3JnMLmsldo/XdkXgObNSvlloQOWnfrl7Yyt',
+  'qOs29DbQ/DUWIQREKcvGs4EZq07HT/PUERpn4hUJpwAA/BwA+gJa5DiJJ4GR9qbc',
+  'Yn/Htzcci6bHjWOuQWtsenG8EiN4AQDfC1F0uzgX9w+D6BKCqwXcm2snEXn1E9XK',
+  'LfdAAAkaCRYhBMTau9Ju2iTtxKoMNWFDRYKNEjC4AAAekAD6AvnZ+M9yyCIMQUxC',
+  'BcLNcDUZPu1FtftUty+7QyCzAjQA/07Ekl2830xHVivEldiJJxO8xrhLuXbczQrc',
+  'dyxeJ00K',
+  '=vucT',
+  '-----END PGP PRIVATE KEY BLOCK-----'
+].join('\n');
+
+const pqc_certifying_key = `-----BEGIN PGP PRIVATE KEY BLOCK-----
+
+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
+AAAAAAYLEhoiJw==
+-----END PGP PRIVATE KEY BLOCK-----`;
+
 const priv_key_arm2 =
   ['-----BEGIN PGP PRIVATE KEY BLOCK-----',
     'Version: GnuPG v2.0.19 (GNU/Linux)',
@@ -2648,8 +2899,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signPrimaryUser([privateKey]);
       const signatures = await publicKey.verifyPrimaryUser([privateKey]);
-      const publicSigningKey = await publicKey.getSigningKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(2);
       expect(signatures[0].keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
       expect(signatures[0].valid).to.be.null;
@@ -2673,8 +2924,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signPrimaryUser([privateKey]);
       const signatures = await publicKey.verifyPrimaryUser([wrongKey]);
-      const publicSigningKey = await publicKey.getSigningKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(2);
       expect(signatures[0].keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
       expect(signatures[0].valid).to.be.null;
@@ -2697,8 +2948,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([privateKey]);
-      const publicSigningKey = await publicKey.getSigningKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
       expect(signatures[0].keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
@@ -2730,8 +2981,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([wrongKey]);
-      const publicSigningKey = await publicKey.getSigningKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
       expect(signatures[0].keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
@@ -2762,8 +3013,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([privateKey]);
-      const publicSigningKey = await publicKey.getSigningKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
       expect(signatures[0].userAttribute).to.be.null;
@@ -2799,8 +3050,8 @@ function versionSpecificTests() {
     try {
       publicKey = await publicKey.signAllUsers([privateKey]);
       const signatures = await publicKey.verifyAllUsers([wrongKey]);
-      const publicSigningKey = await publicKey.getSigningKey();
-      const privateSigningKey = await privateKey.getSigningKey();
+      const publicSigningKey = await publicKey.getCertificationVerificationKey(publicKey.getKeyID());
+      const privateSigningKey = await privateKey.getCertificationSigningKey();
       expect(signatures.length).to.equal(4);
       expect(signatures[0].userID).to.equal(publicKey.users[0].userID.userID);
       expect(signatures[0].userAttribute).to.be.null;
@@ -3531,15 +3782,15 @@ PzIEeL7UH3trraFmi+Gq8u4kAA==
     try {
       const pubKey = await openpgp.readKey({ armoredKey: key_with_revoked_third_party_cert });
       const [selfCertification] = await pubKey.verifyPrimaryUser();
-      const publicSigningKey = await pubKey.getSigningKey();
-      expect(selfCertification.keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
+      const verificationKey = await pubKey.getVerificationKey(selfCertification.keyID);
+      expect(selfCertification.keyID.toHex()).to.equal(verificationKey.getKeyID().toHex());
       expect(selfCertification.valid).to.be.true;
 
       const certifyingKey = await openpgp.readKey({ armoredKey: certifying_key });
-      const certifyingSigningKey = await certifyingKey.getSigningKey(undefined, undefined, undefined, { ...openpgp.config, allowMissingKeyFlags: true });
       const signatures = await pubKey.verifyPrimaryUser([certifyingKey]);
+      const certifyingSigningKey = await certifyingKey.getVerificationKey(signatures[1].keyID, undefined, undefined, { ...openpgp.config, allowMissingKeyFlags: true });
       expect(signatures.length).to.equal(2);
-      expect(signatures[0].keyID.toHex()).to.equal(publicSigningKey.getKeyID().toHex());
+      expect(signatures[0].keyID.toHex()).to.equal(verificationKey.getKeyID().toHex());
       expect(signatures[0].valid).to.be.null;
       expect(signatures[1].keyID.toHex()).to.equal(certifyingSigningKey.getKeyID().toHex());
       expect(signatures[1].valid).to.be.false;
@@ -4935,5 +5186,98 @@ I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
     const signingKeySignature = await signingKey.getSubkeys()[0].verify();
     expect(signingKeySignature instanceof openpgp.SignaturePacket).to.be.true;
     expect(signingKeySignature.keyFlags[0] & openpgp.enums.keyFlags.signData).to.be.equals(openpgp.enums.keyFlags.signData);
+  });
+
+  describe('Certification signing/verification key selection', function() {
+    it('Requires a key ID when selecting verification keys', async function () {
+      const key = await openpgp.readKey({ armoredKey: pub_key_arm2 });
+
+      for (const getKey of ['getVerificationKey', 'getCertificationVerificationKey']) {
+        await expect(key[getKey]()).to.be.rejectedWith('Key ID is required for verification');
+        await expect(key[getKey](null)).to.be.rejectedWith('Key ID is required for verification');
+      }
+    });
+
+    it('Certifies keys with a certify-only primary key', async function () {
+      const certifyingKey = await openpgp.readPrivateKey({
+        armoredKey: certify_only_primary_key
+      });
+      const keyToCertify = await openpgp.readKey({
+        armoredKey: pub_key_arm2
+      });
+
+      const signingSubkey = await certifyingKey.getSigningKey();
+      expect(signingSubkey.getKeyID().equals(certifyingKey.getKeyID())).to.be
+        .false;
+      await expect(certifyingKey.getCertificationSigningKey(signingSubkey.getKeyID()))
+        .to.be.rejectedWith(/Could not find valid signing key packet/);
+      const certificationKey = await certifyingKey.getCertificationSigningKey();
+      expect(certificationKey.getKeyID().equals(certifyingKey.getKeyID())).to.be
+        .true;
+
+      // Sign and verify
+      const certifiedKey = await keyToCertify
+        .toPublic()
+        .signPrimaryUser([certifyingKey]);
+      const certifications = await certifiedKey.verifyPrimaryUser([
+        certifyingKey.toPublic()
+      ]);
+      expect(certifications.length).to.equal(2);
+      expect(certifications[1].keyID.toHex()).to.equal(
+        certifyingKey.getKeyID().toHex()
+      );
+      expect(certifications[1].keyID.toHex()).to.not.equal(
+        signingSubkey.getKeyID().toHex()
+      );
+      expect(certifications[1].valid).to.be.true;
+    });
+
+    it('Rejects a key without the certify key flag', async function () {
+      const signingKey = await openpgp.readPrivateKey({ armoredKey: sign_only_key });
+
+      await expect(signingKey.getCertificationSigningKey())
+        .to.be.rejectedWith(/Could not find valid signing key packet/);
+    });
+
+    it('Verifies a self-certification without the certify key flag', async function () {
+      const key = await openpgp.readPrivateKey({ armoredKey: sign_only_key });
+
+      const certifications = await key.verifyPrimaryUser();
+      expect(certifications).to.have.length(1);
+      expect(certifications[0].valid).to.be.true;
+    });
+
+    it('Certifies keys with a PQC key', async function () {
+      const certifyingKey = await openpgp.readPrivateKey({
+        armoredKey: pqc_certifying_key
+      });
+      const keyToCertify = await openpgp.readKey({
+        armoredKey: pub_key_arm2
+      });
+
+      const certifiedKey = await keyToCertify.signPrimaryUser([certifyingKey]);
+      const certifications = await certifiedKey.verifyPrimaryUser([certifyingKey.toPublic()]);
+      expect(certifications).to.have.length(2);
+      expect(certifications[1].keyID.toHex()).to.equal(certifyingKey.getKeyID().toHex());
+      expect(certifications[1].valid).to.be.true;
+    });
+
+    it('Certifies keys with a certify-only subkey', async function () {
+      const certifyingKey = await openpgp.readPrivateKey({
+        armoredKey: certify_only_subkey_key
+      });
+      const keyToCertify = await openpgp.readKey({
+        armoredKey: pub_key_arm2
+      });
+
+      const certificationKey = await certifyingKey.getCertificationSigningKey();
+      expect(certificationKey.getKeyID().equals(certifyingKey.subkeys[0].getKeyID())).to.be.true;
+
+      const certifiedKey = await keyToCertify.signPrimaryUser([certifyingKey]);
+      const certifications = await certifiedKey.verifyPrimaryUser([certifyingKey.toPublic()]);
+      expect(certifications).to.have.length(2);
+      expect(certifications[1].keyID.toHex()).to.equal(certificationKey.getKeyID().toHex());
+      expect(certifications[1].valid).to.be.true;
+    });
   });
 });
