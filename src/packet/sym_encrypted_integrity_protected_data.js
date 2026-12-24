@@ -16,7 +16,7 @@
 // License along with this library; if not, write to the Free Software
 // Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 
-import { slice as streamSlice, passiveClone as streamPassiveClone, readToEnd as streamReadToEnd, concat as streamConcat, fromAsync as streamFromAsync, getReader as streamGetReader, getWriter as streamGetWriter, clone as streamClone, pipe as streamPipe, transformPair as streamTransformPair, isArrayStream, parse as streamParse } from '@openpgp/web-stream-tools';
+import { slice as streamSlice, passiveClone as streamPassiveClone, readToEnd as streamReadToEnd, concat as streamConcat, fromAsync as streamFromAsync, getReader as streamGetReader, getWriter as streamGetWriter, clone as streamClone, pipe as streamPipe, transformPair as streamTransformPair, transform as streamTransform, isArrayStream, parse as streamParse } from '@openpgp/web-stream-tools';
 import { cipherMode, getRandomBytes, getCipherParams, computeDigest } from '../crypto/index.js';
 import computeHKDF from '../crypto/hkdf.js';
 import enums from '../enums.ts';
@@ -29,6 +29,7 @@ import OnePassSignaturePacket from './one_pass_signature.js';
 import SignaturePacket from './signature.js';
 import PacketList from './packetlist.js';
 import { UnsupportedError } from './packet.js';
+import { createPaddingPacketBytes } from './padding.js';
 import { MessageGrammarValidator } from './grammar.ts';
 
 // A SEIP packet can contain the following packet types
@@ -54,15 +55,19 @@ class SymEncryptedIntegrityProtectedDataPacket {
     return enums.packet.symEncryptedIntegrityProtectedData;
   }
 
-  static fromObject({ version, aeadAlgorithm }) {
+  static fromObject({ version, aeadAlgorithm, padding = 0 }) {
     if (version !== 1 && version !== 2) {
       throw new Error('Unsupported SEIPD version');
+    }
+    if (padding && version !== 2) {
+      throw new Error('Padding requires AEAD (SEIPDv2) encryption');
     }
 
     const seip = new SymEncryptedIntegrityProtectedDataPacket();
     seip.version = version;
     if (version === 2) {
       seip.aeadAlgorithm = aeadAlgorithm;
+      seip.padding = padding;
     }
 
     return seip;
@@ -81,6 +86,9 @@ class SymEncryptedIntegrityProtectedDataPacket {
 
     this.encrypted = null;
     this.packets = null;
+
+    /** @type {Number} Size in bytes to pad the plaintext packet sequence up to a multiple of, at encryption time. 0 (the default) means no padding. */
+    this.padding = 0;
   }
 
   async read(bytes) {
@@ -142,6 +150,14 @@ class SymEncryptedIntegrityProtectedDataPacket {
 
     let bytes = this.packets.write();
     if (isArrayStream(bytes)) bytes = await streamReadToEnd(bytes);
+
+    if (this.padding) {
+      let length = 0;
+      bytes = streamTransform(bytes, chunk => {
+        length += chunk.length;
+        return chunk;
+      }, () => createPaddingPacketBytes(length, this.padding));
+    }
 
     if (this.version === 2) {
       this.cipherAlgorithm = sessionKeyAlgorithm;

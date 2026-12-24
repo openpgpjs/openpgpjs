@@ -15,6 +15,7 @@ import * as input from './testInputs.js';
 import { mockCryptoRandomGenerator, restoreCryptoRandomGenerator } from '../mockRandom.ts';
 import { MessageGrammarValidator } from '../../src/packet/grammar.ts';
 import { readPacket } from '../../src/packet/packet.js';
+import { createPaddingPacketBytes } from '../../src/packet/padding.js';
 
 function stringify(array) {
   if (stream.isStream(array)) {
@@ -1678,6 +1679,28 @@ kePFjAnu9cpynKXu3usf8+FuBw2zLsg1Id1n7ttxoAte416KjBN9lFBt8mcu
         const parsed = await openpgp.PacketList.fromBinary(unknownPacketTag63, allAllowedPackets, openpgp.config, new MessageGrammarValidator());
         expect(parsed.length).to.equal(1);
       });
+    });
+  });
+
+  describe('Padding', () => {
+    it('createPaddingPacketBytes pads the data length to a multiple of the block size', async () => {
+      // Gaps of 1, 194 and 8387-8389 bytes cannot be expressed as header + body of a single packet.
+      const cases = [
+        [256, 256 - 1],
+        [256, 256 - 194],
+        [4096, 4096 - 1],
+        [9000, 9000 - 8387],
+        [256, 2 * 256] // already a multiple of the block size
+      ];
+      for (const [blockSize, dataLength] of cases) {
+        const bytes = createPaddingPacketBytes(dataLength, blockSize);
+        expect((dataLength + bytes.length) % blockSize).to.equal(0);
+        expect(bytes.length > 0).to.equal(dataLength % blockSize !== 0);
+        if (bytes.length) {
+          const parsed = await openpgp.PacketList.fromBinary(bytes, allAllowedPackets, openpgp.config);
+          expect(parsed.length).to.equal(0); // padding packets are dropped on parsing
+        }
+      }
     });
   });
 

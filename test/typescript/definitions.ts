@@ -80,6 +80,7 @@ import {
   const textMessage = await createMessage({ text: 'hello', format: 'text' });
   const encryptedArmor: string = await encrypt({ encryptionKeys: publicKeys, message: textMessage });
   expect(encryptedArmor).to.include('-----BEGIN PGP MESSAGE-----');
+  await encrypt({ message: textMessage, passwords: 'password', padding: 256, config: { aeadProtect: true } });
 
   // Encrypt binary message (unarmored)
   const binary = new Uint8Array([1, 2]);
