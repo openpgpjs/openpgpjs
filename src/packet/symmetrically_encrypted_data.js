@@ -17,10 +17,10 @@
 // License along with this library; if not, write to the Free Software
 // Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 
-import { readToEnd as streamReadToEnd, clone as streamClone } from '@openpgp/web-stream-tools';
+import { readToEnd as streamReadToEnd, clone as streamClone, parse as streamParse, cancel as streamCancel, isArrayStream } from '@openpgp/web-stream-tools';
 import { cipherMode, getCipherParams } from '../crypto/index.js';
 import enums from '../enums.ts';
-import { concat as streamConcat, constructAllowedPackets } from '../util.ts';
+import { concat as streamConcat, constructAllowedPackets, isStream } from '../util.ts';
 import defaultConfig from '../config.ts';
 
 import LiteralDataPacket from './literal_data.js';
@@ -89,11 +89,33 @@ class SymmetricallyEncryptedDataPacket {
     }
 
     const { blockSize } = getCipherParams(sessionKeyAlgorithm);
-    const encrypted = await streamReadToEnd(streamClone(this.encrypted));
-    const decrypted = await cipherMode.cfb.decrypt(sessionKeyAlgorithm, key,
-      encrypted.subarray(blockSize + 2),
-      encrypted.subarray(2, blockSize + 2)
-    );
+    let encrypted = streamClone(this.encrypted);
+    if (isArrayStream(encrypted)) encrypted = await streamReadToEnd(encrypted);
+
+    let iv;
+    let ciphertext;
+    if (isStream(encrypted)) {
+      await streamParse(encrypted, async reader => {
+        const prefix = await reader.readBytes(blockSize + 2);
+        iv = prefix ? prefix.slice(2, blockSize + 2) : new Uint8Array();
+        ciphertext = reader.remainder();
+      });
+    } else {
+      iv = encrypted.subarray(2, blockSize + 2);
+      ciphertext = encrypted.subarray(blockSize + 2);
+    }
+
+    let decrypted;
+    try {
+      if (iv.length !== blockSize) {
+        throw new Error('Encrypted data is too short.');
+      }
+      decrypted = await cipherMode.cfb.decrypt(sessionKeyAlgorithm, key, ciphertext, iv);
+    } catch (e) {
+      // Don't await streamCancel here because it only returns when other cloned copies are canceled too.
+      streamCancel(ciphertext).catch(() => {});
+      throw e;
+    }
 
     // Decrypting a Symmetrically Encrypted Data packet MUST yield a valid OpenPGP Message.
     // But due to the lack of authentication over the decrypted data,

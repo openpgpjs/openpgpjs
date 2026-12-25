@@ -135,6 +135,25 @@ export default () => describe('Packet', function() {
     }
   });
 
+  it('Symmetrically encrypted packet without integrity protection - reject truncated data', async function() {
+    const key = new Uint8Array(32).fill(1);
+    const algo = openpgp.enums.symmetric.aes256;
+    const config = { ...openpgp.config, allowUnauthenticatedMessages: true };
+
+    const packetFromBytes = new openpgp.SymmetricallyEncryptedDataPacket();
+    packetFromBytes.read(new Uint8Array(10));
+    await expect(packetFromBytes.decrypt(algo, key, config)).to.eventually.be.rejectedWith('Encrypted data is too short.');
+
+    const packetFromStream = new openpgp.SymmetricallyEncryptedDataPacket();
+    packetFromStream.read(new globalThis.ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(10));
+        controller.close();
+      }
+    }));
+    await expect(packetFromStream.decrypt(algo, key, config)).to.eventually.be.rejectedWith('Encrypted data is too short.');
+  });
+
   it('Sym. encrypted integrity protected packet', async function() {
     const key = new Uint8Array([1,2,3,4,5,6,7,8,9,0,1,2,3,4,5,6,7,8,9,0,1,2,3,4,5,6,7,8,9,0,1,2]);
     const algo = openpgp.enums.symmetric.aes256;
