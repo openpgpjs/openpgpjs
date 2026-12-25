@@ -990,6 +990,130 @@ function tests() {
       expect(isCanceled()).to.be.true;
     });
   });
+
+  describe('SymmetricallyEncryptedDataPacket (without MDC)', function() {
+    async function encryptWithoutMDC(dataStream, key, algo = openpgp.enums.symmetric.aes256) {
+      const literal = new openpgp.LiteralDataPacket();
+      literal.setBytes(dataStream);
+      const enc = new openpgp.SymmetricallyEncryptedDataPacket();
+      enc.packets = new openpgp.PacketList();
+      enc.packets.push(literal);
+      await enc.encrypt(algo, key);
+      const packets = new openpgp.PacketList();
+      packets.push(enc);
+      return packets.write();
+    }
+
+    it('Encrypt and decrypt larger message roundtrip (without MDC)', async function() {
+      const { dataStream, expectedType, dataChunks, dataArrived } = getLargeDataStream();
+      const key = random.getRandomBytes(32);
+
+      const encrypted = await encryptWithoutMDC(dataStream, key, openpgp.enums.symmetric.aes256);
+      expect(stream.isStream(encrypted)).to.equal(expectedType);
+
+      const message = await openpgp.readMessage({ binaryMessage: encrypted });
+      const decrypted = await openpgp.decrypt({
+        sessionKeys: [{ algorithm: 'aes256', data: key }],
+        message,
+        format: 'binary',
+        config: { allowUnauthenticatedMessages: true }
+      });
+      expect(stream.isStream(decrypted.data)).to.equal(expectedType);
+      const reader = stream.getReader(decrypted.data);
+      expect(await reader.peekBytes(1024)).to.deep.equal(dataChunks[0]);
+      dataArrived();
+      expect(await reader.readToEnd()).to.deep.equal(util.concatUint8Array(dataChunks));
+    });
+
+    it('Encrypt and decrypt larger message roundtrip with legacy cipher (without MDC)', async function() {
+      const { dataStream, expectedType, dataChunks, dataArrived } = getLargeDataStream();
+      const key = random.getRandomBytes(16);
+
+      const encrypted = await encryptWithoutMDC(dataStream, key, openpgp.enums.symmetric.cast5);
+      expect(stream.isStream(encrypted)).to.equal(expectedType);
+
+      const message = await openpgp.readMessage({ binaryMessage: encrypted });
+      const decrypted = await openpgp.decrypt({
+        sessionKeys: [{ algorithm: 'cast5', data: key }],
+        message,
+        format: 'binary',
+        config: { allowUnauthenticatedMessages: true }
+      });
+      expect(stream.isStream(decrypted.data)).to.equal(expectedType);
+      const reader = stream.getReader(decrypted.data);
+      expect(await reader.peekBytes(1024)).to.deep.equal(dataChunks[0]);
+      dataArrived();
+      expect(await reader.readToEnd()).to.deep.equal(util.concatUint8Array(dataChunks));
+    });
+
+    it("Don't pull entire input stream when we're not pulling decrypted stream (without MDC)", async function() {
+      const { dataStream, expectedType, dataArrived, dataChunks } = getLargeDataStream();
+      const key = random.getRandomBytes(32);
+
+      const encrypted = await encryptWithoutMDC(dataStream, key, openpgp.enums.symmetric.aes256);
+      expect(stream.isStream(encrypted)).to.equal(expectedType);
+
+      const message = await openpgp.readMessage({ binaryMessage: encrypted });
+      const decrypted = await openpgp.decrypt({
+        sessionKeys: [{ algorithm: 'aes256', data: key }],
+        message,
+        format: 'binary',
+        config: { allowUnauthenticatedMessages: true }
+      });
+      expect(stream.isStream(decrypted.data)).to.equal(expectedType);
+      const reader = stream.getReader(decrypted.data);
+      expect(await reader.readBytes(1024)).to.deep.equal(dataChunks[0]);
+      dataArrived();
+      await new Promise(resolve => { setTimeout(resolve, 3000); });
+      expect(dataChunks.length).to.be.lessThan(expectedType === 'web' ? 50 : 300);
+    });
+
+    it('Input stream should be canceled when canceling decrypted stream (without MDC)', async function() {
+      const { dataStream, expectedType, dataChunks, dataArrived, isCanceled } = getLargeDataStream();
+      const key = random.getRandomBytes(32);
+
+      const encrypted = await encryptWithoutMDC(dataStream, key, openpgp.enums.symmetric.aes256);
+      const message = await openpgp.readMessage({ binaryMessage: encrypted });
+      const decrypted = await openpgp.decrypt({
+        sessionKeys: [{ algorithm: 'aes256', data: key }],
+        message,
+        format: 'binary',
+        config: { allowUnauthenticatedMessages: true }
+      });
+      expect(stream.isStream(decrypted.data)).to.equal(expectedType);
+      const reader = stream.getReader(decrypted.data);
+      expect(await reader.readBytes(1024)).to.deep.equal(dataChunks[0]);
+      dataArrived();
+      reader.releaseLock();
+      await stream.cancel(decrypted.data, new Error('canceled by test'));
+      await new Promise(setTimeout);
+      expect(isCanceled()).to.be.true;
+    });
+
+    it('Decrypt streamed message with prefix split across 1-byte chunks (without MDC)', async function() {
+      const key = random.getRandomBytes(32);
+      const plaintext = random.getRandomBytes(2048);
+      const encryptedBytes = await encryptWithoutMDC(plaintext, key, openpgp.enums.symmetric.aes256);
+      const byteByByteStream = new globalThis.ReadableStream({
+        start(controller) {
+          for (let i = 0; i < encryptedBytes.length; i++) {
+            controller.enqueue(encryptedBytes.subarray(i, i + 1));
+          }
+          controller.close();
+        }
+      });
+
+      const message = await openpgp.readMessage({ binaryMessage: byteByByteStream });
+      const decrypted = await openpgp.decrypt({
+        sessionKeys: [{ algorithm: 'aes256', data: key }],
+        message,
+        format: 'binary',
+        config: { allowUnauthenticatedMessages: true }
+      });
+      expect(stream.isStream(decrypted.data)).to.equal('web');
+      expect(await stream.readToEnd(decrypted.data)).to.deep.equal(plaintext);
+    });
+  });
 }
 
 export default () => describe('Streaming', function() {
