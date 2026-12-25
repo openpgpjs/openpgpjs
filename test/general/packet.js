@@ -1725,6 +1725,74 @@ kePFjAnu9cpynKXu3usf8+FuBw2zLsg1Id1n7ttxoAte416KjBN9lFBt8mcu
       expect(packet.userID).to.equal(userID);
     });
 
+    it('preserve spacing around quoted words in userID names', () => {
+      const cases = [
+        {
+          userID: 'Clarence "Sparr" Risher <sparr0@gmail.com>',
+          name: 'Clarence "Sparr" Risher',
+          comment: '',
+          email: 'sparr0@gmail.com'
+        },
+        {
+          userID: '"Sparr" Risher <sparr0@gmail.com>',
+          name: '"Sparr" Risher',
+          comment: '',
+          email: 'sparr0@gmail.com'
+        },
+        {
+          userID: 'Clarence "Sparr" <sparr0@gmail.com>',
+          name: 'Clarence "Sparr"',
+          comment: '',
+          email: 'sparr0@gmail.com'
+        },
+        {
+          userID: 'Clarence "Sparr" Risher (nickname) <sparr0@gmail.com>',
+          name: 'Clarence "Sparr" Risher',
+          comment: 'nickname',
+          email: 'sparr0@gmail.com'
+        },
+        {
+          userID: '"Sparr" Risher (nickname) <sparr0@gmail.com>',
+          name: '"Sparr" Risher',
+          comment: 'nickname',
+          email: 'sparr0@gmail.com'
+        },
+        {
+          userID: 'Clarence "Sparr" (nickname) <sparr0@gmail.com>',
+          name: 'Clarence "Sparr"',
+          comment: 'nickname',
+          email: 'sparr0@gmail.com'
+        },
+        {
+          userID: '  Clarence "Sparr" Risher   <sparr0@gmail.com>',
+          name: 'Clarence "Sparr" Risher',
+          comment: '',
+          email: 'sparr0@gmail.com'
+        },
+        {
+          userID: '"Clarence Sparr Risher" <sparr0@gmail.com>',
+          name: '"Clarence Sparr Risher"',
+          comment: '',
+          email: 'sparr0@gmail.com'
+        },
+        {
+          userID: '"Clarence \\"Sparr\\" Risher" <sparr0@gmail.com>',
+          name: '"Clarence \\"Sparr\\" Risher"',
+          comment: '',
+          email: 'sparr0@gmail.com'
+        }
+      ];
+
+      cases.forEach(({ userID, name, comment, email }) => {
+        const packet = new openpgp.UserIDPacket();
+        packet.read(new TextEncoder().encode(userID));
+        expect(packet.name).to.equal(name);
+        expect(packet.comment).to.equal(comment);
+        expect(packet.email).to.equal(email);
+        expect(packet.userID).to.equal(userID);
+      });
+    });
+
     it('store userID without parts if parsing fails', () => {
       const userID = 'Name only';
 
