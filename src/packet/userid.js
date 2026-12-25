@@ -88,6 +88,8 @@ class UserIDPacket {
      * In the first case, the `email` is the only required part, and it must contain the `@` symbol.
      * The `name` and `comment` parts can include any letters, whitespace, and symbols, except for `(` and `)`,
      * since they interfere with `comment` parsing.
+     * The `name` is taken literally from the text before the email (and comment, if present),
+     * so quoted words keep their surrounding spaces and quote characters.
      */
 
     const isValidEmail = str => /^[^\s@]+@[^\s@]+$/.test(str); // enforce single @ and no whitespace
