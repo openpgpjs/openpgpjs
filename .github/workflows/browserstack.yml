@@ -5,8 +5,9 @@ on:
     branches: [main]
   # Runs with access to secrets, also for PRs from forks.
   # PRs from first-time contributors require approval via the `browserstack-approval` environment.
+  # This always uses the workflow file from main, also for PRs targeting v6.
   pull_request_target:
-    branches: [main]
+    branches: [main, v6]
 
 concurrency:
   group: browserstack-${{ github.event.pull_request.number || github.sha }}
@@ -32,7 +33,10 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false # no caching, to avoid cache poisoning from PRs
-      - run: npm install -g "npm@$(node -p 'require("./package.json").devEngines.packageManager.version')"
+      - name: Install pinned npm version, if any # not pinned on v6
+        run: |
+          NPM_VERSION=$(node -p 'require("./package.json").devEngines?.packageManager?.version ?? ""')
+          if [ -n "$NPM_VERSION" ]; then npm install -g "npm@$NPM_VERSION"; fi
       - name: Generate self-signed HTTPS certificates for web-test-runner server
         uses: kofemann/action-create-certificate@v0.0.4
         with:
