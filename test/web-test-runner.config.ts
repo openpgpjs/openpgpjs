@@ -25,7 +25,7 @@ export default {
   testsStartTimeout: 45000,
   browserStartTimeout: 120000,
   testsFinishTimeout: 600000,
-  concurrentBrowsers: process.platform === 'darwin' ? 1 : 3, // avoid concurrent memory-heavy Argon2 tests on macOS
+  concurrentBrowsers: process.env.CI && process.platform === 'darwin' ? 1 : 3, // avoid concurrent memory-heavy Argon2 tests on macOS
   concurrency: 1, // see https://github.com/modernweb-dev/web/issues/2706
   coverage: false,
   groups: [
