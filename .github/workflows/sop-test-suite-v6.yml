@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     container:
-      image: ghcr.io/protonmail/openpgp-interop-test-docker:v2.1.1
+      image: ghcr.io/protonmail/openpgp-interop-test-docker:v2.2.0
       options: --pids-limit 2000000
       credentials:
         username: ${{ github.actor }}
