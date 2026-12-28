@@ -1,5 +1,5 @@
 # workflow to test PRs to the v6 branch against v6 (instead of main)
-name: SOP interoperability test suite (v6)
+name: OpenPGP interoperability test suite (v6)
 
 on:
   pull_request:

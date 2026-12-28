@@ -1,4 +1,4 @@
-name: SOP interoperability test suite
+name: OpenPGP interoperability test suite
 
 on:
   pull_request:
