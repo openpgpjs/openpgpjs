@@ -12,6 +12,8 @@ import * as openpgp from 'openpgp';
 /**
  * Benchmark max memory usage recorded during execution of the given function.
  * This spawns a new v8 instance and runs the code there in isolation, to avoid interference between tests.
+ * The instance runs with `--predictable` (single-threaded, deterministic GC), as otherwise background GC timing
+ * makes max RSS vary by up to ~25% between runs of the same code.
  * @param {Funtion} function to benchmark (can be async)
  * @returns {NodeJS.MemoryUsage} memory usage snapshot with max RSS (sizes in bytes)
  */
@@ -53,7 +55,7 @@ function samplePeriodically() {
 `);
 
   const maxMemoryComsumption = await new Promise((resolve, reject) => {
-    const child = fork(tmpFileName);
+    const child = fork(tmpFileName, { execArgv: ['--predictable'] });
     child.on('message', function (message) {
       resolve(message);
     });
