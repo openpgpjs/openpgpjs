@@ -26,13 +26,13 @@ jobs:
           node-version-file: main/package.json
 
       - name: Run pull request time benchmark
-        run: cd pr && npm install && npm run --silent benchmark-time > benchmarks.txt && cat benchmarks.txt
+        run: cd pr && npm ci --ignore-scripts && npm run build -- --config-build-only=node && npm run --silent benchmark-time > benchmarks.txt && cat benchmarks.txt
 
       - name: Run pull request memory usage benchmark
         run: cd pr && npm run --silent benchmark-memory-usage > memory_usage.txt && cat memory_usage.txt
 
       - name: Run time benchmark on main (baseline)
-        run: cd main && npm install && npm run --silent benchmark-time > benchmarks.txt && cat benchmarks.txt
+        run: cd main && npm ci --ignore-scripts && npm run build -- --config-build-only=node && npm run --silent benchmark-time > benchmarks.txt && cat benchmarks.txt
 
       - name: Run memory usage benchmark on main (baseline)
         run: cd main && npm run --silent benchmark-memory-usage > memory_usage.txt && cat memory_usage.txt

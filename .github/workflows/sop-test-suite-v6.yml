@@ -30,7 +30,7 @@ jobs:
         with:
           path: openpgpjs-branch
       - name: Install openpgpjs-branch
-        run: cd openpgpjs-branch && npm install
+        run: cd openpgpjs-branch && npm ci --ignore-scripts && npm run build -- --config-build-only=node
       - name: Print openpgpjs-branch version
         run: $SOP_OPENPGPJS_V2 version --extended
         env:
@@ -42,7 +42,7 @@ jobs:
           ref: v6
           path: openpgpjs-v6
       - name: Install openpgpjs-v6
-        run: cd openpgpjs-v6 && npm install
+        run: cd openpgpjs-v6 && npm ci --ignore-scripts && npm run build -- --config-build-only=node
       - name: Print openpgpjs-v6 version
         run: $SOP_OPENPGPJS_V2 version --extended
         env:
