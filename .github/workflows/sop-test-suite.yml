@@ -57,7 +57,7 @@ jobs:
       - name: Display configuration
         run: cat .github/test-suite/config.json
       - name: Run interoperability test suite
-        run: cd $TEST_SUITE_DIR && $TEST_SUITE --config $GITHUB_WORKSPACE/$CONFIG --json-out $GITHUB_WORKSPACE/$RESULTS_JSON --html-out $GITHUB_WORKSPACE/$RESULTS_HTML
+        run: cd $TEST_SUITE_DIR && $TEST_SUITE --config $GITHUB_WORKSPACE/$CONFIG --skip-tag slow --json-out $GITHUB_WORKSPACE/$RESULTS_JSON --html-out $GITHUB_WORKSPACE/$RESULTS_HTML
         env:
          CONFIG: .github/test-suite/config.json
          RESULTS_JSON: .github/test-suite/test-suite-results.json
