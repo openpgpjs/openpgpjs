@@ -1,0 +1,64 @@
+name: Browserstack Tests
+
+on:
+  push:
+    branches: [main]
+  # Runs with access to secrets, also for PRs from forks.
+  # PRs from first-time contributors require approval via the `browserstack-approval` environment.
+  pull_request_target:
+    branches: [main]
+
+concurrency:
+  group: browserstack-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test-browsers-compatibility:
+    name: Browsers (older, on Browserstack)
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment: ${{ github.event_name == 'pull_request_target' && contains(fromJSON('["FIRST_TIME_CONTRIBUTOR","FIRST_TIMER","NONE"]'), github.event.pull_request.author_association) && 'browserstack-approval' || 'browserstack' }}
+    env:
+      BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+      BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          package-manager-cache: false # no caching, to avoid cache poisoning from PRs
+      - run: npm install -g "npm@$(node -p 'require("./package.json").devEngines.packageManager.version')"
+      - name: Generate self-signed HTTPS certificates for web-test-runner server
+        uses: kofemann/action-create-certificate@v0.0.4
+        with:
+          hostcert: '127.0.0.1.pem'
+          hostkey:  '127.0.0.1-key.pem'
+          cachain:  'ca-chain.pem'
+      - name: Adjust HTTPS certificates permissions
+        run: sudo chown runner:docker *.pem
+
+      - name: Install dependencies and build tests
+        run: |
+          npm ci
+          npm run build-test
+
+      - name: Wait for other Browserstack tests to finish
+        uses: softprops/turnstyle@v3
+        with:
+          poll-interval-seconds: 30
+          abort-after-seconds: 900
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run browserstack tests
+        run: npm run test-browserstack -- --static-logging
+
+      - name: Run browserstack tests (lightweight) # overwrite test/lib
+        run: |
+          npm run build-test -- --config-test-lightweight-build
+          npm run test-browserstack -- --static-logging
+        env:
+          LIGHTWEIGHT: true
