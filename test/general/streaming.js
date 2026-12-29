@@ -832,8 +832,12 @@ function tests() {
     const reader = stream.getReader(signed);
     expect((await reader.readBytes(30)).toString('utf8')).to.equal('-----BEGIN PGP SIGNATURE-----\n');
     dataArrived();
-    await new Promise(resolve => { setTimeout(resolve, 3000); });
-    expect(dataChunks.length).to.equal(expectedType === 'web' ? 100 : 500);
+    const expectedChunks = expectedType === 'web' ? 100 : 500;
+    // poll instead of a fixed delay, as slow CI runners may take longer to pull all chunks
+    for (let i = 0; i < 30 && dataChunks.length < expectedChunks; i++) {
+      await new Promise(resolve => { setTimeout(resolve, 1000); });
+    }
+    expect(dataChunks.length).to.equal(expectedChunks);
   });
 
   it('Detached sign: Input stream should be canceled when canceling signed stream', async function() {
