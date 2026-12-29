@@ -100,6 +100,7 @@ export class PrivateKey extends PublicKey {
   constructor(packetlist: PacketList<AnyPacket>);
   public revoke(reason?: ReasonForRevocation, date?: Date, config?: Config): Promise<PrivateKey>;
   public isDecrypted(): boolean;
+  public clearPrivateParams(): void;
   public addSubkey(options: SubkeyOptions): Promise<PrivateKey>;
   public getSigningKey(keyID?: KeyID, date?: Date | null, userID?: UserID, config?: Config): Promise<this | Subkey>;
   public getCertificationSigningKey(keyID?: KeyID, date?: Date | null, userID?: UserID, config?: Config): Promise<this | Subkey>;
@@ -389,6 +390,7 @@ declare abstract class BaseSecretKeyPacket extends BasePublicKeyPacket {
   public isDummy(): boolean;
   public isMissingSecretKeyMaterial(): boolean;
   public makeDummy(config?: Config): void;
+  public clearPrivateParams(): void;
 }
 
 export class SecretKeyPacket extends BaseSecretKeyPacket {

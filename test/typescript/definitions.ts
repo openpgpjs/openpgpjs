@@ -15,7 +15,7 @@ import {
   readMessage, createMessage, Message, createCleartextMessage,
   encrypt, decrypt, sign, verify, config, enums,
   generateSessionKey, encryptSessionKey, decryptSessionKeys,
-  LiteralDataPacket, PacketList, CompressedDataPacket, SymEncryptedIntegrityProtectedDataPacket, type PublicKeyPacket, PublicSubkeyPacket, type SecretKeyPacket, SecretSubkeyPacket, CleartextMessage,
+  LiteralDataPacket, PacketList, CompressedDataPacket, SymEncryptedIntegrityProtectedDataPacket, type PublicKeyPacket, PublicSubkeyPacket, SecretKeyPacket, SecretSubkeyPacket, CleartextMessage,
   type WebStream, type NodeWebStream
 } from 'openpgp';
 
@@ -67,6 +67,11 @@ import {
   (await privateKey.toPublic().update(privateKey)).isDecrypted();
   // @ts-expect-error isDecrypted is not defined for public keys
   try { (await privateKey.toPublic().update(privateKey.toPublic())).isDecrypted(); } catch {}
+
+  // Clear decrypted private key material
+  (await readPrivateKey({ armoredKey: privateKeyArmored })).clearPrivateParams();
+  // @ts-expect-error clearPrivateParams is not defined for public keys
+  try { privateKey.toPublic().clearPrivateParams(); } catch {}
 
   // Revoke keys
   await revokeKey({ key: privateKey });
@@ -203,6 +208,13 @@ import {
   new PacketList<PublicKeyPacket>().push(new PublicSubkeyPacket());
   // @ts-expect-error for incompatible packet type
   new PacketList<SecretKeyPacket>().push(new SecretSubkeyPacket());
+
+  // clearPrivateParams is available on secret key packets
+  const { keyPacket: secretKeyPacket, subkeys: [{ keyPacket: secretSubkeyPacket }] } = await readPrivateKey({ armoredKey: privateKeyArmored });
+  expect(secretKeyPacket).to.be.instanceOf(SecretKeyPacket);
+  expect(secretSubkeyPacket).to.be.instanceOf(SecretSubkeyPacket);
+  (secretKeyPacket as SecretKeyPacket).clearPrivateParams();
+  (secretSubkeyPacket as SecretSubkeyPacket).clearPrivateParams();
 
   expect(LiteralDataPacket.tag).to.equal(enums.packet.literalData);
 
