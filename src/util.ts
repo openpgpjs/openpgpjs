@@ -74,9 +74,9 @@ export { isStream };
  * @returns curve implementation
  * @throws on unrecognized curve, or curve not implemented by noble-curve
  */
+export async function getNobleCurve<C extends keyof NobleCurves>(publicKeyAlgo: typeof enums.publicKey.ecdh | typeof enums.publicKey.ecdsa, curveName: C): Promise<NobleCurves[C]>;
 export async function getNobleCurve(publicKeyAlgo: typeof enums.publicKey.x448): Promise<NobleCurves['x448']>;
 export async function getNobleCurve(publicKeyAlgo: typeof enums.publicKey.ed448): Promise<NobleCurves['ed448']>;
-export async function getNobleCurve<C extends keyof NobleCurves>(publicKeyAlgo: typeof enums.publicKey.ecdh | typeof enums.publicKey.ecdsa, curveName: C): Promise<NobleCurves[C]>;
 export async function getNobleCurve(publicKeyAlgo: Enums['publicKey'], curveName?: Enums['curve']) {
   if (!defaultConfig.useEllipticFallback) {
     throw new Error('This curve is only supported in the full build of OpenPGP.js');
@@ -236,7 +236,7 @@ export function uint8ArrayToHex(bytes: Uint8Array) {
 
 /**
  * Convert a string to an array of 8-bit integers
- * @param String to convert
+ * @param input - String to convert
  * @returns An array of 8-bit integers.
  */
 export function stringToUint8Array(input: string) {
@@ -388,7 +388,7 @@ export function printDebug(str: string) {
 /**
  * Helper function to print a debug error. Debug
  * messages are only printed if
- * @param str - String of the debug message
+ * @param error - String of the debug message
  */
 export function printDebugError(error: Error) {
   if (debugMode) {
