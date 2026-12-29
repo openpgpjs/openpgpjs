@@ -4083,7 +4083,7 @@ CNa5yq6lyexhsn2Vs8DsX+SOSUyNJiy5FyIJ
       privateKey: await openpgp.readKey({ armoredKey: priv_key_rsa }),
       passphrase: 'hello world'
     });
-    await key.clearPrivateParams();
+    key.clearPrivateParams();
     await expect(key.validate()).to.be.rejectedWith('Key is not decrypted');
   });
 
@@ -4094,7 +4094,7 @@ CNa5yq6lyexhsn2Vs8DsX+SOSUyNJiy5FyIJ
     });
     const signingKeyPacket = key.subkeys[0].keyPacket;
     const privateParams = signingKeyPacket.privateParams;
-    await key.clearPrivateParams();
+    key.clearPrivateParams();
     key.keyPacket.isEncrypted = false;
     key.keyPacket.privateParams = privateParams;
     key.subkeys[0].keyPacket.isEncrypted = false;
@@ -4112,7 +4112,7 @@ CNa5yq6lyexhsn2Vs8DsX+SOSUyNJiy5FyIJ
     Object.entries(signingKeyPacket.privateParams).forEach(([name, value]) => {
       privateParams[name] = value;
     });
-    await key.clearPrivateParams();
+    key.clearPrivateParams();
     key.keyPacket.isEncrypted = false;
     key.keyPacket.privateParams = privateParams;
     key.subkeys[0].keyPacket.isEncrypted = false;
