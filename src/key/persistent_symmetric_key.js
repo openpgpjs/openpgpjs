@@ -20,7 +20,7 @@ class PersistentSymmetricKey extends PrivateKey {
   }
 
   /**
-   * Returns last created key or key by given keyID that is available for signing and verification
+   * Returns last created key or key by given keyID that is available for signing
    * @param  {module:type/keyid~KeyID} [keyID] - key ID of a specific key to retrieve
    * @param  {Date} [date] - use the fiven date date to  to check key validity instead of the current date
    * @param  {Object} [userID] - filter keys for the given user ID
@@ -31,6 +31,31 @@ class PersistentSymmetricKey extends PrivateKey {
    */
   // eslint-disable-next-line @typescript-eslint/require-await
   async getSigningKey(keyID = null, _date, _userID, _config) {
+    return this.getSigningOrVerificationKey(keyID);
+  }
+
+  /**
+   * Returns key by given keyID if it is available for verification
+   * @param  {module:type/keyid~KeyID} keyID - key ID of a specific key to retrieve
+   * @param  {Date} [date] - use the given date to check key validity instead of the current date
+   * @param  {Object} [userID] - filter keys for the given user ID
+   * @param  {Object} [config] - Full configuration, defaults to openpgp.config
+   * @returns {Promise<Key|Subkey>} verification key
+   * @throws if the key ID is missing or no valid verification key was found
+   * @async
+   */
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async getVerificationKey(keyID, _date, _userID, _config) {
+    if (!keyID) {
+      throw new Error('Key ID is required for verification');
+    }
+    return this.getSigningOrVerificationKey(keyID);
+  }
+
+  /**
+   * @private
+   */
+  getSigningOrVerificationKey(keyID) {
     const primaryKey = this.keyPacket;
     if (!keyID || primaryKey.getKeyID().equals(keyID)) {
       if (!this.isDecrypted()) {
