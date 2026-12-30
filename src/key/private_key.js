@@ -254,7 +254,7 @@ class PrivateKey extends PublicKey {
    *                                                       Note: Curve448, Curve25519 and PQC are not widely supported yet.
    * @param {String}  options.curve      (optional) Elliptic curve for ECC keys
    * @param {Integer} options.rsaBits    (optional) Number of bits for RSA subkeys
-   * @param {3|5}     options.securityLevel (optional) Security level (NIST category) for PQC subkeys. Defaults to 3; ignored for other key types
+   * @param {3|5}     options.securityLevel (optional) Security level (NIST category) for PQC subkeys. Defaults to that of a PQC primary key, or 3 otherwise; ignored for other key types
    * @param {Number}  options.keyExpirationTime (optional) Number of seconds from the key creation time after which the key expires
    * @param {Date}    options.date       (optional) Override the creation date of the key and the key signatures
    * @param {Boolean} options.sign       (optional) Indicates whether the subkey should sign rather than encrypt. Defaults to false
@@ -281,6 +281,7 @@ class PrivateKey extends PublicKey {
     defaultOptions.type = getDefaultSubkeyType(defaultOptions.algorithm);
     defaultOptions.rsaBits = defaultOptions.bits || 4096;
     defaultOptions.curve = defaultOptions.curve || 'curve25519Legacy';
+    defaultOptions.securityLevel = defaultOptions.securityLevel || 3;
     options = helper.sanitizeKeyOptions(options, defaultOptions);
     // Every subkey for a v4 primary key MUST be a v4 subkey.
     // Every subkey for a v6 primary key MUST be a v6 subkey.
@@ -312,6 +313,7 @@ function getDefaultSubkeyType(algoName) {
     case enums.publicKey.ed448:
       return 'curve448';
     case enums.publicKey.mldsa65Ed25519:
+    case enums.publicKey.mldsa87Ed448:
       return 'pqc';
     default:
       throw new Error('Unsupported algorithm');

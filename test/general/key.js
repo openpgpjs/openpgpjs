@@ -4930,6 +4930,16 @@ I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
       expect(newKeyDefaultLevel.subkeys[0].getAlgorithmInfo().algorithm).to.equal('mlkem768X25519');
     });
 
+    it('Add a PQC subkey to an ML-DSA-87+Ed448 key, defaulting to the same security level', async function() {
+      const userID = { name: 'test', email: 'a@b.com' };
+      const opt = { type: 'pqc', securityLevel: 5, userIDs: [userID], format: 'object', subkeys: [], config: { v6Keys: true } };
+      const { privateKey: key } = await openpgp.generateKey(opt);
+      const newKey = await key.addSubkey();
+      expect(newKey.subkeys[0].getAlgorithmInfo().algorithm).to.equal('mlkem1024X448');
+      const newKeyLevel3 = await key.addSubkey({ securityLevel: 3 });
+      expect(newKeyLevel3.subkeys[0].getAlgorithmInfo().algorithm).to.equal('mlkem768X25519');
+    });
+
     it('should throw when trying to add an ML-KEM-1024+X448 subkey to a v4 key', async function() {
       const v4Key = await openpgp.decryptKey({
         privateKey: await openpgp.readKey({ armoredKey: priv_key_rsa }),
