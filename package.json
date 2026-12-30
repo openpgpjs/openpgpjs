@@ -99,7 +99,7 @@
     "@types/node": "^26.1.2",
     "@types/sinon": "^21.0.1",
     "@web/test-runner": "^1.0.0",
-    "@web/test-runner-browserstack": "^1.0.0",
+    "@web/test-runner-browserstack": "^1.0.1",
     "@web/test-runner-mocha": "^1.0.0",
     "@web/test-runner-playwright": "^1.0.0",
     "argon2id": "^1.0.1",
@@ -146,6 +146,6 @@
   "patchedDependencies": {
     "@web/test-runner-core@1.0.0": "patches/@web/test-runner-core@1.0.0.patch",
     "@web/dev-server-core@1.0.1": "patches/@web/dev-server-core@1.0.1.patch",
-    "@web/test-runner-browserstack@1.0.0": "patches/@web/test-runner-browserstack@1.0.0.patch"
+    "@web/test-runner-browserstack@1.0.1": "patches/@web/test-runner-browserstack@1.0.1.patch"
   }
 }
