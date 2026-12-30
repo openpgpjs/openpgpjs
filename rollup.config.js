@@ -80,6 +80,27 @@ const checkNodeRequireDependencies = () => ({
   }
 });
 
+/**
+ * Ensure a single version of each Noble lib is bundled, to minimize the final
+ * browser bundle size
+ */
+const checkNoDuplicateNobleVersions = () => ({
+  name: 'check-no-duplicate-noble-versions',
+  buildStart() {
+    const { packages } = JSON.parse(readFileSync('./package-lock.json'));
+    const versionsByName = {};
+    for (const [path, { version }] of Object.entries(packages)) {
+      const name = path.match(/node_modules\/(@noble\/[^/]+)$/)?.[1];
+      if (name) (versionsByName[name] ??= new Set()).add(version);
+    }
+    const duplicated = Object.entries(versionsByName).filter(([, versions]) => versions.size > 1);
+    if (duplicated.length) {
+      this.error('Multiple versions of @noble libraries found in package-lock.json: ' +
+        duplicated.map(([name, versions]) => `${name} (${[...versions].join(', ')})`).join('; '));
+    }
+  }
+});
+
 const nodeBuild = {
   input: 'src/index.js',
   external: nodeBuiltinModules.concat(nodeDependencies),
@@ -114,6 +135,7 @@ const fullBrowserBuild = {
     { file: 'dist/openpgp.min.mjs', format: 'es', banner, intro, plugins: [terser(terserOptions)], sourcemap: true }
   ].map(options => ({ ...options, inlineDynamicImports: true })),
   plugins: [
+    checkNoDuplicateNobleVersions(),
     resolve({
       browser: true
     }),
