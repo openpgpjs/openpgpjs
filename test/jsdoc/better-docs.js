@@ -16,7 +16,7 @@ function beforeParse(plugin, filename, source) {
   return event.source;
 }
 
-describe('JSDoc custom plugins', function() {
+describe('JSDoc custom plugins: better-docs', function() {
   describe('typedef-import', function() {
     it('strips single-line `import()` typedefs', function() {
       const output = beforeParse(typedefImportPlugin, 'util.js', [
