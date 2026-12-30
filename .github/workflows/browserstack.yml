@@ -14,11 +14,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test-browsers-compatibility:
-    name: Browsers (older, on Browserstack)
+  select-environment:
+    name: Check whether approval is needed
     runs-on: ubuntu-latest
     permissions: {}
-    environment: ${{ github.event_name == 'pull_request_target' && contains(fromJSON('["FIRST_TIME_CONTRIBUTOR","FIRST_TIMER","NONE"]'), github.event.pull_request.author_association) && 'browserstack-approval' || 'browserstack' }}
+    outputs:
+      environment: ${{ steps.select.outputs.environment }}
+    steps:
+      - id: select
+        # No approval needed if the PR author is a previous contributor, or if the push was made by someone with write access
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          ACTOR: ${{ github.actor }}
+          AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        run: |
+          ENVIRONMENT=browserstack-approval
+          if [ "$EVENT" != pull_request_target ]; then
+            ENVIRONMENT=browserstack
+          elif [[ ! " FIRST_TIME_CONTRIBUTOR FIRST_TIMER NONE " =~ " $AUTHOR_ASSOCIATION " ]]; then
+            ENVIRONMENT=browserstack
+          elif [ "$ACTION" = synchronize ]; then
+            PERMISSION=$(gh api "repos/$REPO/collaborators/$ACTOR/permission" --jq .permission || true)
+            if [ "$PERMISSION" = admin ] || [ "$PERMISSION" = write ]; then
+              ENVIRONMENT=browserstack
+            fi
+          fi
+          echo "Selected environment: $ENVIRONMENT"
+          echo "environment=$ENVIRONMENT" >> "$GITHUB_OUTPUT"
+
+  test-browsers-compatibility:
+    name: Browsers (older, on Browserstack)
+    needs: select-environment
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment: ${{ needs.select-environment.outputs.environment }}
     env:
       BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
       BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
