@@ -2833,9 +2833,9 @@ function versionSpecificTests() {
     const userID = { name: 'test', email: 'a@b.com' };
     const opt = { type: 'pqc', securityLevel: 5, userIDs: [userID], format: 'object', subkeys: [{ securityLevel: 3 }], config: { v6Keys: true } };
     const { privateKey: key } = await openpgp.generateKey(opt);
-    expect(key.getAlgorithmInfo().algorithm).to.equal('mldsa87Ed448');
+    expect(key.getAlgorithmInfo()).to.deep.equal({ algorithm: 'mldsa87Ed448', securityLevel: 5 });
     expect(key.subkeys).to.have.length(1);
-    expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('mlkem768X25519');
+    expect(key.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'mlkem768X25519', securityLevel: 3 });
   });
 
   it('Generate PQC key - throws on unsupported security level', async function() {

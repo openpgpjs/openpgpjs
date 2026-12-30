@@ -160,6 +160,7 @@ export type AlgorithmInfo = {
   algorithm: EnumLabels['publicKey'];
   bits?: number;
   curve?: EllipticCurveName;
+  securityLevel?: 3 | 5;
 };
 
 /* ############## SIG #################### */

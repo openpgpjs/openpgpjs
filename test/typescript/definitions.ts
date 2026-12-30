@@ -48,6 +48,7 @@ import {
     type: 'pqc', securityLevel: 5, userIDs: [{ email: 'user@corp.co' }], subkeys: [{ securityLevel: 3 }], config: { v6Keys: true }, format: 'object'
   });
   expect(pqcPrivateKey.getAlgorithmInfo().algorithm).to.equal('mldsa87Ed448');
+  expect(pqcPrivateKey.getAlgorithmInfo().securityLevel).to.equal(5);
   await privateKey.addSubkey({ type: 'pqc', securityLevel: 5 });
   // @ts-expect-error for unsupported security level
   try { await generateKey({ type: 'pqc', securityLevel: 4, userIDs: [{ email: 'user@corp.co' }], config: { v6Keys: true } }); } catch {}
