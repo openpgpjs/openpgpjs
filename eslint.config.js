@@ -14,7 +14,7 @@ import pluginJSDoc from 'eslint-plugin-jsdoc';
 export default defineConfig(
   eslint.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
-  globalIgnores(['dist/', 'test/lib/', 'docs/', '.jsdocrc.cjs']),
+  globalIgnores(['dist/', 'test/lib/', 'docs/', '.jsdocrc.cjs', 'jsdoc-custom-plugins/']),
   { // JSDoc-specific linting rules
     files: ['src/**/!(*.d).{js,ts}'], // exclude .d.ts files
     plugins: { 'jsdoc': pluginJSDoc },

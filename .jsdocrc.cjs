@@ -3,8 +3,8 @@ const pkg = require('./package.json');
 module.exports = {
     plugins: [
         'plugins/markdown',
-        'node_modules/better-docs/typedef-import',
-        'node_modules/better-docs/typescript'
+        'jsdoc-custom-plugins/better-docs/typedef-import.cjs',
+        'jsdoc-custom-plugins/better-docs/typescript/index.cjs'
     ],
     markdown: {
         idInHeadings: true

@@ -58,7 +58,8 @@
     "build-test": "npm run build -- --config-build-only=test",
     "prepare": "npm run build && npm run build-types",
     "test": "mocha --timeout 120000 test/unittests.js",
-    "test-type-definitions": "tsc --project test/typescript/tsconfig.test.json && ts-node --project test/typescript/tsconfig.test.json test/typescript/definitions.ts",
+    "test-type-definitions":"tsc --project test/typescript/tsconfig.test.json && ts-node --project test/typescript/tsconfig.test.json test/typescript/definitions.ts",
+    "test-jsdoc-plugins": "mocha test/jsdoc/custom_plugins.js",
     "benchmark-time": "node test/benchmarks/time.js",
     "benchmark-memory-usage": "node test/benchmarks/memory_usage.js",
     "prebrowsertest": "npm run build-test",
@@ -104,7 +105,6 @@
     "@web/test-runner-playwright": "^1.0.0",
     "argon2id": "^1.0.1",
     "benchmark": "^2.1.4",
-    "better-docs": "^2.7.3",
     "bn.js": "^5.2.5",
     "c8": "^12.0.0",
     "chai": "^6.2.2",
@@ -137,8 +137,7 @@
   },
   "overrides": {
     "@web/dev-server-core": "1.0.1",
-    "@web/test-runner-core": "1.0.0",
-    "better-docs": { "typescript": "$typescript" }
+    "@web/test-runner-core": "1.0.0"
   },
   "repository": {
     "type": "git",
@@ -147,7 +146,6 @@
   "patchedDependencies": {
     "@web/test-runner-core@1.0.0": "patches/@web/test-runner-core@1.0.0.patch",
     "@web/dev-server-core@1.0.1": "patches/@web/dev-server-core@1.0.1.patch",
-    "@web/test-runner-browserstack@1.0.0": "patches/@web/test-runner-browserstack@1.0.0.patch",
-    "better-docs@2.7.3": "patches/better-docs@2.7.3.patch"
+    "@web/test-runner-browserstack@1.0.0": "patches/@web/test-runner-browserstack@1.0.0.patch"
   }
 }
