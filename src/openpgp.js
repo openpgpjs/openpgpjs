@@ -38,14 +38,15 @@ import { checkKeyRequirements } from './key/helper.js';
  * The generated primary key will have signing capabilities. By default, one subkey with encryption capabilities is also generated.
  * @param {Object} options
  * @param {Object|Array<Object>} options.userIDs - User IDs as objects: `{ name: 'Jo Doe', email: 'info@jo.com' }`
- * @param {'rsa'|'ecc'|'curve25519'|'curve448'|'pqc'} [options.type='ecc'] - The key algorithm type: RSA, ECC (default for v4 keys), Curve25519 (new format, default for v6 keys), Curve448 or PQC.
+ * @param {'rsa'|'ecc'|'curve25519'|'curve448'|'pqc'} [options.type='ecc'] - The key algorithm type: RSA, ECC (default), Curve25519 (new format), Curve448 or PQC.
  *                                                                           When PQC is selected, an ML-DSA-65+Ed25519 & ML-KEM-768+X25519 key is generated.
  *                                                                           Note: Curve25519 (new format), Curve448 and PQC are not widely supported yet.
  * @param {String} [options.passphrase=(not protected)] - The passphrase used to encrypt the generated private key. If omitted or empty, the key won't be encrypted.
  * @param {Number} [options.rsaBits=4096] - Number of bits for RSA keys
- * @param {String} [options.curve='curve25519Legacy'] - Elliptic curve for ECC keys:
- *                                             curve25519Legacy (default), nistP256, nistP384, nistP521, secp256k1,
- *                                             brainpoolP256r1, brainpoolP384r1, or brainpoolP512r1
+ * @param {String} [options.curve='nistP384'] - Elliptic curve for ECC keys:
+ *                                              nistP256, nistP384 (default), nistP521,
+ *                                              brainpoolP256r1, brainpoolP384r1, brainpoolP512r1,
+ *                                              curve25519Legacy, or secp256k1 (non-standard).
  * @param {Date} [options.date=current date] - Override the creation date of the key and the key signatures
  * @param {Number} [options.keyExpirationTime=0 (never expires)] - Number of seconds from the key creation time after which the key expires
  * @param {Array<Object>} [options.subkeys=a single encryption subkey] - Options for each subkey e.g. `[{sign: true, passphrase: '123'}]`
@@ -58,15 +59,8 @@ import { checkKeyRequirements } from './key/helper.js';
  * @async
  * @static
  */
-export async function generateKey({ userIDs = [], passphrase, type, curve, rsaBits = 4096, keyExpirationTime = 0, date = new Date(), subkeys = [{}], format = 'armored', signatureNotations = [], config, ...rest }) {
+export async function generateKey({ userIDs = [], passphrase, type = 'ecc', curve = 'nistP384', rsaBits = 4096, keyExpirationTime = 0, date = new Date(), subkeys = [{}], format = 'armored', signatureNotations = [], config, ...rest }) {
   config = { ...defaultConfig, ...config }; checkConfig(config);
-  if (!type && !curve) {
-    type = config.v6Keys ? 'curve25519' : 'ecc'; // default to new curve25519 for v6 keys (legacy curve25519 cannot be used with them)
-    curve = 'curve25519Legacy'; // unused with type != 'ecc'
-  } else {
-    type = type || 'ecc';
-    curve = curve || 'curve25519Legacy';
-  }
   userIDs = toArray(userIDs); signatureNotations = toArray(signatureNotations);
   const unknownOptions = Object.keys(rest); if (unknownOptions.length > 0) throw new Error(`Unknown option: ${unknownOptions.join(', ')}`);
 

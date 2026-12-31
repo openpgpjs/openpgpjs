@@ -1269,13 +1269,11 @@ PIQe3UJEj7ReaAd2LBkk3XXkg74zfts7GAGdNtWgXQEAwYQJdVChJFU3LRNh
           expect(key.users.length).to.equal(1);
           expect(key.users[0].userID.name).to.equal('Test User');
           expect(key.users[0].userID.email).to.equal('text@example.com');
-          expect(key.getAlgorithmInfo().rsaBits).to.equal(undefined);
-          expect(key.getAlgorithmInfo().curve).to.equal('ed25519Legacy');
+          expect(key.getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdsa', curve: 'nistP384' });
           expect(+key.getCreationTime()).to.equal(+now);
           expect(await key.getExpirationTime()).to.equal(Infinity);
           expect(key.subkeys.length).to.equal(1);
-          expect(key.subkeys[0].getAlgorithmInfo().rsaBits).to.equal(undefined);
-          expect(key.subkeys[0].getAlgorithmInfo().curve).to.equal('curve25519Legacy');
+          expect(key.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'nistP384' });
           expect(+key.subkeys[0].getCreationTime()).to.equal(+now);
           expect(await key.subkeys[0].getExpirationTime()).to.equal(Infinity);
         }
@@ -1298,15 +1296,11 @@ PIQe3UJEj7ReaAd2LBkk3XXkg74zfts7GAGdNtWgXQEAwYQJdVChJFU3LRNh
           expect(key.users.length).to.equal(1);
           expect(key.users[0].userID.name).to.equal('Test User');
           expect(key.users[0].userID.email).to.equal('text@example.com');
-          expect(key.getAlgorithmInfo().algorithm).to.equal('ed25519');
-          expect(key.getAlgorithmInfo().rsaBits).to.equal(undefined);
-          expect(key.getAlgorithmInfo().curve).to.equal(undefined);
+          expect(key.getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdsa', curve: 'nistP384' });
           expect(+key.getCreationTime()).to.equal(+now);
           expect(await key.getExpirationTime()).to.equal(Infinity);
           expect(key.subkeys.length).to.equal(1);
-          expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('x25519');
-          expect(key.subkeys[0].getAlgorithmInfo().rsaBits).to.equal(undefined);
-          expect(key.subkeys[0].getAlgorithmInfo().curve).to.equal(undefined);
+          expect(key.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'nistP384' });
           expect(+key.subkeys[0].getCreationTime()).to.equal(+now);
           expect(await key.subkeys[0].getExpirationTime()).to.equal(Infinity);
         }

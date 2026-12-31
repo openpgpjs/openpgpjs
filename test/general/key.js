@@ -2466,12 +2466,12 @@ function versionSpecificTests() {
     return openpgp.generateKey(opt).then(function({ privateKey: key }) {
       expect(key.keyPacket.version).to.equal(v6Key ? 6 : 4);
       expect(key.isDecrypted()).to.be.true;
-      expect(key.getAlgorithmInfo().algorithm).to.equal(v6Key ? 'ed25519' : 'eddsaLegacy');
+      expect(key.getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdsa', curve: 'nistP384' });
       expect(key.users.length).to.equal(1);
       expect(key.users[0].userID.userID).to.equal('test <a@b.com>');
       expect(key.users[0].selfCertifications[0].isPrimaryUserID).to.be.true;
       expect(key.subkeys).to.have.length(1);
-      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'x25519' : 'ecdh');
+      expect(key.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'nistP384' });
     });
   });
 
@@ -2486,8 +2486,8 @@ function versionSpecificTests() {
       expect(key.users[0].userID.userID).to.equal('test <a@b.com>');
       expect(key.users[0].selfCertifications[0].isPrimaryUserID).to.be.true;
       expect(key.subkeys).to.have.length(2);
-      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'x25519' : 'ecdh');
-      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'x25519' : 'ecdh');
+      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('ecdh');
+      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal('ecdh');
     });
   });
 
@@ -2570,9 +2570,9 @@ function versionSpecificTests() {
       expect(key.users[0].userID.userID).to.equal('test <a@b.com>');
       expect(key.users[0].selfCertifications[0].isPrimaryUserID).to.be.true;
       expect(key.subkeys).to.have.length(2);
-      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'x25519' : 'ecdh');
+      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('ecdh');
       expect(await key.getEncryptionKey()).to.equal(key.subkeys[0]);
-      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'ed25519' : 'eddsaLegacy');
+      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal('ecdsa');
       expect(await key.getSigningKey()).to.equal(key.subkeys[1]);
     });
   });
@@ -2590,9 +2590,9 @@ function versionSpecificTests() {
       expect(key.users[0].userID.userID).to.equal('test <a@b.com>');
       expect(key.users[0].selfCertifications[0].isPrimaryUserID).to.be.true;
       expect(key.subkeys).to.have.length(2);
-      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'x25519' : 'ecdh');
+      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('ecdh');
       expect(await key.getEncryptionKey()).to.equal(key.subkeys[0]);
-      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'ed25519' : 'eddsaLegacy');
+      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal('ecdsa');
       expect(await key.getSigningKey()).to.equal(key.subkeys[1]);
     });
   });
@@ -4522,7 +4522,18 @@ VYGdb3eNlV8CfoEC
       expect(key.subkeys).to.have.length(0);
       const newKey = await key.addSubkey();
       expect(newKey.subkeys[0].getAlgorithmInfo().algorithm).to.equal('ecdh');
-      expect(newKey.subkeys[0].getAlgorithmInfo().curve).to.equal('curve25519Legacy');
+      expect(newKey.subkeys[0].getAlgorithmInfo().curve).to.equal('nistP384');
+    });
+
+    it('Add a new default subkey to a P-256 key uses the corresponding P-384 curve', async function() {
+      const userID = { name: 'test', email: 'a@b.com' };
+      for (const [curve, expectedCurve] of [['nistP256', 'nistP384'], ['brainpoolP256r1', 'brainpoolP384r1']]) {
+        const { privateKey: key } = await openpgp.generateKey({ curve, userIDs: [userID], format: 'object', subkeys: [] });
+        const newKey = await key.addSubkey();
+        expect(newKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: expectedCurve });
+        const newSigningKey = await key.addSubkey({ sign: true });
+        expect(newSigningKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdsa', curve: expectedCurve });
+      }
     });
 
     it('Add a new default subkey to an Ed488 key', async function() {
@@ -4536,15 +4547,34 @@ VYGdb3eNlV8CfoEC
       expect(parsedNewKey.subkeys[0].getAlgorithmInfo().curve).to.be.undefined;
     });
 
+    it('Add a new default subkey to a legacy Ed25519 key', async function() {
+      const userID = { name: 'test', email: 'a@b.com' };
+      const opt = { type: 'ecc', curve: 'ed25519Legacy', userIDs: [userID], format: 'object', subkeys: [] };
+      const { privateKey: key } = await openpgp.generateKey(opt);
+      expect(key.subkeys).to.have.length(0);
+      const newKey = await key.addSubkey();
+      expect(newKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'nistP384' });
+      const newSigningKey = await key.addSubkey({ sign: true });
+      expect(newSigningKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdsa', curve: 'nistP384' });
+    });
+
+    it('Add a new default subkey to an Ed25519 key (new format)', async function() {
+      const userID = { name: 'test', email: 'a@b.com' };
+      const opt = { type: 'curve25519', userIDs: [userID], format: 'object', subkeys: [] };
+      const { privateKey: key } = await openpgp.generateKey(opt);
+      expect(key.subkeys).to.have.length(0);
+      const newKey = await key.addSubkey();
+      expect(newKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'nistP384' });
+    });
+
     it('Add a new default subkey to a v6 key', async function() {
       const userID = { name: 'test', email: 'a@b.com' };
-      const opt = { type: 'curve25519', userIDs: [userID], format: 'object', subkeys: [], config: { v6Keys: true } };
+      const opt = { userIDs: [userID], format: 'object', subkeys: [], config: { v6Keys: true } };
       const { privateKey: key } = await openpgp.generateKey(opt);
       expect(key.subkeys).to.have.length(0);
       const newKey = await key.addSubkey();
       expect(newKey.subkeys[0].keyPacket.version).to.equal(6);
-      expect(newKey.subkeys[0].getAlgorithmInfo().algorithm).to.equal('x25519');
-      expect(newKey.subkeys[0].getAlgorithmInfo().curve).to.be.undefined;
+      expect(newKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'nistP384' });
     });
 
     it('Add a new default subkey to a v6 PQC key', async function() {
@@ -4610,7 +4640,7 @@ FM21J0hqWlEg+bdiojWnKfA5AQpWUWtnNwDEM0g12vYxoWM8Y81W+bHBw805
 I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
 -----END PGP PRIVATE KEY BLOCK-----` });
       expect(v6Key.subkeys).to.have.length(1);
-      await expect(v6Key.addSubkey({ type: 'ecc' })).to.be.rejectedWith(/Cannot generate v6 keys of type 'ecc' with curve curve25519Legacy/);
+      await expect(v6Key.addSubkey({ type: 'ecc', curve: 'curve25519Legacy' })).to.be.rejectedWith(/Cannot generate v6 keys of type 'ecc' with curve curve25519Legacy/);
       expect(v6Key.subkeys).to.have.length(1);
     });
 
@@ -4810,7 +4840,7 @@ I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
       const { privateKey } = await openpgp.generateKey(opt);
 
       const total = privateKey.subkeys.length;
-      const opt2 = { sign: true };
+      const opt2 = { curve: 'ed25519Legacy', sign: true };
       let newPrivateKey = await privateKey.addSubkey(opt2);
       const armoredKey = newPrivateKey.armor();
       newPrivateKey = await openpgp.readKey({ armoredKey: armoredKey });
@@ -4837,10 +4867,11 @@ I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
       const opt = { curve: 'curve25519', userIDs: [userID], format: 'object', subkeys:[] };
       const { privateKey } = await openpgp.generateKey(opt);
       const total = privateKey.subkeys.length;
-      let newPrivateKey = await privateKey.addSubkey();
+      let newPrivateKey = await privateKey.addSubkey({ curve: 'curve25519Legacy' });
       const armoredKey = newPrivateKey.armor();
       newPrivateKey = await openpgp.readKey({ armoredKey: armoredKey });
       const subkey = newPrivateKey.subkeys[total];
+      expect(subkey.getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'curve25519Legacy' });
       const publicKey = newPrivateKey.toPublic();
       await subkey.verify();
       expect(await newPrivateKey.getEncryptionKey()).to.be.equal(subkey);

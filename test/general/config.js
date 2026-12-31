@@ -306,7 +306,7 @@ n9/quqtmyOtYOA6gXNCw0Fal3iANKBmsPmYI
       expect(compressed.algorithm).to.equal(openpgp.enums.compression.zip);
 
       const userIDs = { name: 'Test User', email: 'text2@example.com' };
-      const { privateKey: key } = await openpgp.generateKey({ userIDs, format: 'object' });
+      const { privateKey: key } = await openpgp.generateKey({ userIDs, type: 'ecc', curve: 'curve25519Legacy', format: 'object' });
       await expect(openpgp.encrypt({
         message, encryptionKeys: [key], config: { rejectPublicKeyAlgorithms: new Set([openpgp.enums.publicKey.ecdh]) }
       })).to.be.eventually.rejectedWith(/ecdh keys are considered too weak/);
@@ -376,7 +376,7 @@ c1HGHD56KA0Mu4eQksKNEugotEyBuWiZCVO+LBrDUFztC1IwXaNPL3bCjYaD
 
   it('openpgp.sign', async function() {
     const userIDs = { name: 'Test User', email: 'text2@example.com' };
-    const { privateKey: key } = await openpgp.generateKey({ userIDs, format: 'object' });
+    const { privateKey: key } = await openpgp.generateKey({ userIDs, type: 'ecc', curve: 'curve25519Legacy', format: 'object' });
 
     const message = await openpgp.createMessage({ text: 'test' });
     const opt = {
@@ -406,7 +406,7 @@ c1HGHD56KA0Mu4eQksKNEugotEyBuWiZCVO+LBrDUFztC1IwXaNPL3bCjYaD
 
   it('openpgp.verify', async function() {
     const userIDs = { name: 'Test User', email: 'text2@example.com' };
-    const { privateKey: key } = await openpgp.generateKey({ userIDs, format: 'object' });
+    const { privateKey: key } = await openpgp.generateKey({ userIDs, type: 'ecc', curve: 'curve25519Legacy', format: 'object' });
     const config = { rejectMessageHashAlgorithms: new Set([openpgp.enums.hash.sha256, openpgp.enums.hash.sha512]) };
 
 
