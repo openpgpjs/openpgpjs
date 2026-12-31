@@ -4553,7 +4553,9 @@ VYGdb3eNlV8CfoEC
       const { privateKey: key } = await openpgp.generateKey(opt);
       expect(key.subkeys).to.have.length(0);
       const newKey = await key.addSubkey();
-      expect(newKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'curve25519Legacy' });
+      expect(newKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'nistP384' });
+      const newSigningKey = await key.addSubkey({ sign: true });
+      expect(newSigningKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdsa', curve: 'nistP384' });
     });
 
     it('Add a new default subkey to an Ed25519 key (new format)', async function() {
@@ -4838,7 +4840,7 @@ I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
       const { privateKey } = await openpgp.generateKey(opt);
 
       const total = privateKey.subkeys.length;
-      const opt2 = { sign: true };
+      const opt2 = { curve: 'ed25519Legacy', sign: true };
       let newPrivateKey = await privateKey.addSubkey(opt2);
       const armoredKey = newPrivateKey.armor();
       newPrivateKey = await openpgp.readKey({ armoredKey: armoredKey });
@@ -4865,10 +4867,11 @@ I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
       const opt = { curve: 'curve25519', userIDs: [userID], format: 'object', subkeys:[] };
       const { privateKey } = await openpgp.generateKey(opt);
       const total = privateKey.subkeys.length;
-      let newPrivateKey = await privateKey.addSubkey();
+      let newPrivateKey = await privateKey.addSubkey({ curve: 'curve25519Legacy' });
       const armoredKey = newPrivateKey.armor();
       newPrivateKey = await openpgp.readKey({ armoredKey: armoredKey });
       const subkey = newPrivateKey.subkeys[total];
+      expect(subkey.getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'curve25519Legacy' });
       const publicKey = newPrivateKey.toPublic();
       await subkey.verify();
       expect(await newPrivateKey.getEncryptionKey()).to.be.equal(subkey);

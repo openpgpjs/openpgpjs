@@ -221,6 +221,7 @@ class PrivateKey extends PublicKey {
    * Generates a new OpenPGP subkey, and returns a clone of the Key object with the new subkey added.
    * Supports RSA and ECC keys, as well as the newer Curve448 and Curve25519.
    * Defaults to the algorithm and bit size/curve of the primary key. DSA primary keys default to RSA subkeys.
+   * Curve25519 and P-256 primary keys default to P-384 (NIST P-384 for Curve25519 and NIST P-256, Brainpool P-384 for Brainpool P-256).
    * @param {ecc|rsa|curve25519|curve448} options.type The subkey algorithm: ECC, RSA, Curve448 or Curve25519 (new format).
    *                                                   Note: Curve448 and Curve25519 are not widely supported yet.
    * @param {String}  options.curve      (optional) Elliptic curve for ECC keys
@@ -291,12 +292,11 @@ function getDefaultSubkeyCurve(curveName = enums.curve.nistP384) {
   const curve = enums.write(enums.curve, curveName);
   switch (curve) {
     case enums.curve.nistP256:
+    case enums.curve.ed25519Legacy:
+    case enums.curve.curve25519Legacy:
       return enums.curve.nistP384;
     case enums.curve.brainpoolP256r1:
       return enums.curve.brainpoolP384r1;
-    case enums.curve.ed25519Legacy:
-    case enums.curve.curve25519Legacy:
-      return curve;
     default:
       return curve;
   }
