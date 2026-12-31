@@ -58,7 +58,8 @@
     "build-test": "npm run build -- --config-build-only=test",
     "prepare": "npm run build && npm run build-types",
     "test": "mocha --timeout 120000 test/unittests.js",
-    "test-type-definitions": "tsc --project test/typescript/tsconfig.test.json && ts-node --project test/typescript/tsconfig.test.json test/typescript/definitions.ts",
+    "test-type-definitions":"tsc --project test/typescript/tsconfig.test.json && ts-node --project test/typescript/tsconfig.test.json test/typescript/definitions.ts",
+    "test-jsdoc-plugins": "mocha test/jsdoc",
     "benchmark-time": "node test/benchmarks/time.js",
     "benchmark-memory-usage": "node test/benchmarks/memory_usage.js",
     "prebrowsertest": "npm run build-test",
@@ -69,7 +70,7 @@
     "test-browserstack": "web-test-runner --config test/web-test-runner.browserstack.config.ts",
     "coverage": "c8 npm test",
     "lint": "eslint .",
-    "docs": "jsdoc --configure .jsdocrc.cjs --destination docs && printf '%s' 'docs.openpgpjs.org' > docs/CNAME",
+    "docs": "jsdoc --configure .jsdocrc.json --destination docs && printf '%s' 'docs.openpgpjs.org' > docs/CNAME",
     "preversion": "rm -rf dist docs node_modules && npm ci && npm test",
     "version": "npm run docs && git add -A docs",
     "postversion": "git push --follow-tags && npm publish"
@@ -83,7 +84,6 @@
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "@noble/post-quantum": "^0.7.1",
-    "@openpgp/jsdoc": "^4.0.4",
     "@openpgp/tweetnacl": "^1.0.4-2",
     "@openpgp/unbzip2-stream": "^2.1.0",
     "@openpgp/web-stream-tools": "~0.3.1",
@@ -104,7 +104,6 @@
     "@web/test-runner-playwright": "^1.0.0",
     "argon2id": "^1.0.1",
     "benchmark": "^2.1.4",
-    "better-docs": "^2.7.3",
     "bn.js": "^5.2.5",
     "c8": "^12.0.0",
     "chai": "^6.2.2",
@@ -118,6 +117,7 @@
     "eslint-plugin-unicorn": "^73.0.0",
     "fflate": "^0.8.3",
     "globals": "^17.11.0",
+    "jsdoc": "^4.0.4",
     "mocha": "^11.7.6",
     "playwright": "^1.63.0",
     "rollup": "^4.62.5",
@@ -137,8 +137,7 @@
   },
   "overrides": {
     "@web/dev-server-core": "1.0.1",
-    "@web/test-runner-core": "1.0.0",
-    "better-docs": { "typescript": "$typescript" }
+    "@web/test-runner-core": "1.0.0"
   },
   "repository": {
     "type": "git",
@@ -147,7 +146,6 @@
   "patchedDependencies": {
     "@web/test-runner-core@1.0.0": "patches/@web/test-runner-core@1.0.0.patch",
     "@web/dev-server-core@1.0.1": "patches/@web/dev-server-core@1.0.1.patch",
-    "@web/test-runner-browserstack@1.0.0": "patches/@web/test-runner-browserstack@1.0.0.patch",
-    "better-docs@2.7.3": "patches/better-docs@2.7.3.patch"
+    "@web/test-runner-browserstack@1.0.0": "patches/@web/test-runner-browserstack@1.0.0.patch"
   }
 }
