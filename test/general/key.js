@@ -4525,6 +4525,17 @@ VYGdb3eNlV8CfoEC
       expect(newKey.subkeys[0].getAlgorithmInfo().curve).to.equal('nistP384');
     });
 
+    it('Add a new default subkey to a P-256 key uses the corresponding P-384 curve', async function() {
+      const userID = { name: 'test', email: 'a@b.com' };
+      for (const [curve, expectedCurve] of [['nistP256', 'nistP384'], ['brainpoolP256r1', 'brainpoolP384r1']]) {
+        const { privateKey: key } = await openpgp.generateKey({ curve, userIDs: [userID], format: 'object', subkeys: [] });
+        const newKey = await key.addSubkey();
+        expect(newKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: expectedCurve });
+        const newSigningKey = await key.addSubkey({ sign: true });
+        expect(newSigningKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdsa', curve: expectedCurve });
+      }
+    });
+
     it('Add a new default subkey to an Ed488 key', async function() {
       const userID = { name: 'test', email: 'a@b.com' };
       const opt = { type: 'curve448', userIDs: [userID], format: 'object', subkeys: [] };

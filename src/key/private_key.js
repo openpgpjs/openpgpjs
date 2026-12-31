@@ -249,8 +249,8 @@ class PrivateKey extends PublicKey {
     }
     const defaultOptions = secretKeyPacket.getAlgorithmInfo();
     defaultOptions.type = getDefaultSubkeyType(defaultOptions.algorithm);
+    defaultOptions.curve = getDefaultSubkeyCurve(defaultOptions.curve);
     defaultOptions.rsaBits = defaultOptions.bits || 4096;
-    defaultOptions.curve = defaultOptions.curve || 'nistP384';
     options = helper.sanitizeKeyOptions(options, defaultOptions);
     // Every subkey for a v4 primary key MUST be a v4 subkey.
     // Every subkey for a v6 primary key MUST be a v6 subkey.
@@ -284,6 +284,21 @@ function getDefaultSubkeyType(algoName) {
       return 'pqc';
     default:
       throw new Error('Unsupported algorithm');
+  }
+}
+
+function getDefaultSubkeyCurve(curveName = enums.curve.nistP384) {
+  const curve = enums.write(enums.curve, curveName);
+  switch (curve) {
+    case enums.curve.nistP256:
+      return enums.curve.nistP384;
+    case enums.curve.brainpoolP256r1:
+      return enums.curve.brainpoolP384r1;
+    case enums.curve.ed25519Legacy:
+    case enums.curve.curve25519Legacy:
+      return curve;
+    default:
+      return curve;
   }
 }
 
