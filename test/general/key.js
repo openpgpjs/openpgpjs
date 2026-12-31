@@ -2466,12 +2466,12 @@ function versionSpecificTests() {
     return openpgp.generateKey(opt).then(function({ privateKey: key }) {
       expect(key.keyPacket.version).to.equal(v6Key ? 6 : 4);
       expect(key.isDecrypted()).to.be.true;
-      expect(key.getAlgorithmInfo().algorithm).to.equal(v6Key ? 'ed25519' : 'eddsaLegacy');
+      expect(key.getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdsa', curve: 'nistP384' });
       expect(key.users.length).to.equal(1);
       expect(key.users[0].userID.userID).to.equal('test <a@b.com>');
       expect(key.users[0].selfCertifications[0].isPrimaryUserID).to.be.true;
       expect(key.subkeys).to.have.length(1);
-      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'x25519' : 'ecdh');
+      expect(key.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'nistP384' });
     });
   });
 
@@ -2486,8 +2486,8 @@ function versionSpecificTests() {
       expect(key.users[0].userID.userID).to.equal('test <a@b.com>');
       expect(key.users[0].selfCertifications[0].isPrimaryUserID).to.be.true;
       expect(key.subkeys).to.have.length(2);
-      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'x25519' : 'ecdh');
-      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'x25519' : 'ecdh');
+      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('ecdh');
+      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal('ecdh');
     });
   });
 
@@ -2570,9 +2570,9 @@ function versionSpecificTests() {
       expect(key.users[0].userID.userID).to.equal('test <a@b.com>');
       expect(key.users[0].selfCertifications[0].isPrimaryUserID).to.be.true;
       expect(key.subkeys).to.have.length(2);
-      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'x25519' : 'ecdh');
+      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('ecdh');
       expect(await key.getEncryptionKey()).to.equal(key.subkeys[0]);
-      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'ed25519' : 'eddsaLegacy');
+      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal('ecdsa');
       expect(await key.getSigningKey()).to.equal(key.subkeys[1]);
     });
   });
@@ -2590,9 +2590,9 @@ function versionSpecificTests() {
       expect(key.users[0].userID.userID).to.equal('test <a@b.com>');
       expect(key.users[0].selfCertifications[0].isPrimaryUserID).to.be.true;
       expect(key.subkeys).to.have.length(2);
-      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'x25519' : 'ecdh');
+      expect(key.subkeys[0].getAlgorithmInfo().algorithm).to.equal('ecdh');
       expect(await key.getEncryptionKey()).to.equal(key.subkeys[0]);
-      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal(v6Key ? 'ed25519' : 'eddsaLegacy');
+      expect(key.subkeys[1].getAlgorithmInfo().algorithm).to.equal('ecdsa');
       expect(await key.getSigningKey()).to.equal(key.subkeys[1]);
     });
   });
@@ -4522,7 +4522,7 @@ VYGdb3eNlV8CfoEC
       expect(key.subkeys).to.have.length(0);
       const newKey = await key.addSubkey();
       expect(newKey.subkeys[0].getAlgorithmInfo().algorithm).to.equal('ecdh');
-      expect(newKey.subkeys[0].getAlgorithmInfo().curve).to.equal('curve25519Legacy');
+      expect(newKey.subkeys[0].getAlgorithmInfo().curve).to.equal('nistP384');
     });
 
     it('Add a new default subkey to an Ed488 key', async function() {
