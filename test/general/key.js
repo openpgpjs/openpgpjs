@@ -4610,7 +4610,7 @@ FM21J0hqWlEg+bdiojWnKfA5AQpWUWtnNwDEM0g12vYxoWM8Y81W+bHBw805
 I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
 -----END PGP PRIVATE KEY BLOCK-----` });
       expect(v6Key.subkeys).to.have.length(1);
-      await expect(v6Key.addSubkey({ type: 'ecc' })).to.be.rejectedWith(/Cannot generate v6 keys of type 'ecc' with curve curve25519Legacy/);
+      await expect(v6Key.addSubkey({ type: 'ecc', curve: 'curve25519Legacy' })).to.be.rejectedWith(/Cannot generate v6 keys of type 'ecc' with curve curve25519Legacy/);
       expect(v6Key.subkeys).to.have.length(1);
     });
 
