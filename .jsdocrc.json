@@ -1,0 +1,28 @@
+{
+    "plugins": [
+        "plugins/markdown",
+        "jsdoc-custom-plugins/better-docs/typedef-import.cjs",
+        "jsdoc-custom-plugins/better-docs/typescript/index.cjs",
+        "jsdoc-custom-plugins/template-tweaks/external-source-links.cjs",
+        "jsdoc-custom-plugins/template-tweaks/customize-navbar.cjs"
+    ],
+    "markdown": {
+        "idInHeadings": true
+    },
+    "templates": {
+        "default": {
+            "includeDate": false,
+            "outputSourceFiles": false,
+            "externalSourceLinks": {
+                "urlPrefix": "{packageRepositoryUrl}/blob/v{packageVersion}/src/"
+            }
+        }
+    },
+    "source": {
+        "includePattern": "\\.(js|ts)$",
+        "include": ["src/", "README.md"]
+    },
+    "opts": {
+        "recurse": true
+    }
+}
