@@ -181,4 +181,4 @@ jobs:
           dist
           test/lib
         key: cache-${{ github.sha }}
-    - run: npm run lint
+    - run: npm run lint -- --quiet
