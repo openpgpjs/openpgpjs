@@ -4536,15 +4536,32 @@ VYGdb3eNlV8CfoEC
       expect(parsedNewKey.subkeys[0].getAlgorithmInfo().curve).to.be.undefined;
     });
 
+    it('Add a new default subkey to a legacy Ed25519 key', async function() {
+      const userID = { name: 'test', email: 'a@b.com' };
+      const opt = { type: 'ecc', curve: 'ed25519Legacy', userIDs: [userID], format: 'object', subkeys: [] };
+      const { privateKey: key } = await openpgp.generateKey(opt);
+      expect(key.subkeys).to.have.length(0);
+      const newKey = await key.addSubkey();
+      expect(newKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'curve25519Legacy' });
+    });
+
+    it('Add a new default subkey to an Ed25519 key (new format)', async function() {
+      const userID = { name: 'test', email: 'a@b.com' };
+      const opt = { type: 'curve25519', userIDs: [userID], format: 'object', subkeys: [] };
+      const { privateKey: key } = await openpgp.generateKey(opt);
+      expect(key.subkeys).to.have.length(0);
+      const newKey = await key.addSubkey();
+      expect(newKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'nistP384' });
+    });
+
     it('Add a new default subkey to a v6 key', async function() {
       const userID = { name: 'test', email: 'a@b.com' };
-      const opt = { type: 'curve25519', userIDs: [userID], format: 'object', subkeys: [], config: { v6Keys: true } };
+      const opt = { userIDs: [userID], format: 'object', subkeys: [], config: { v6Keys: true } };
       const { privateKey: key } = await openpgp.generateKey(opt);
       expect(key.subkeys).to.have.length(0);
       const newKey = await key.addSubkey();
       expect(newKey.subkeys[0].keyPacket.version).to.equal(6);
-      expect(newKey.subkeys[0].getAlgorithmInfo().algorithm).to.equal('x25519');
-      expect(newKey.subkeys[0].getAlgorithmInfo().curve).to.be.undefined;
+      expect(newKey.subkeys[0].getAlgorithmInfo()).to.deep.equal({ algorithm: 'ecdh', curve: 'nistP384' });
     });
 
     it('Add a new default subkey to a v6 PQC key', async function() {

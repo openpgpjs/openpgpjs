@@ -276,9 +276,8 @@ function getDefaultSubkeyType(algoName) {
       return 'rsa';
     case enums.publicKey.ecdsa:
     case enums.publicKey.eddsaLegacy:
-      return 'ecc';
     case enums.publicKey.ed25519:
-      return 'curve25519';
+      return 'ecc';
     case enums.publicKey.ed448:
       return 'curve448';
     case enums.publicKey.mldsa65Ed25519:
