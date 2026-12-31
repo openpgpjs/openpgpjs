@@ -49,13 +49,42 @@ jobs:
     name: Browsers (older, on Browserstack)
     needs: select-environment
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      actions: read # to check the status of the Code Tests browser jobs
     environment: ${{ needs.select-environment.outputs.environment }}
     env:
       BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
       BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
 
     steps:
+      # Only run the Browserstack tests once the "Browsers (latest) (macos-latest)" job passes
+      - name: Wait for modern browser tests to pass
+        # Manual re-runs skip the wait.
+        if: github.run_attempt == 1
+        timeout-minutes: 15 # the wait loop gives up after this timeout and the job fails
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          while true; do # poll every 30 seconds, until the step timeout
+            STATE=none
+            RUN_ID=$(gh api "repos/$REPO/actions/workflows/tests.yml/runs?head_sha=$SHA&per_page=1" --jq '.workflow_runs[0].id // empty')
+            if [ -n "$RUN_ID" ]; then
+              # the job is named "Browsers (latest)" if skipped before matrix expansion (e.g. on build failure)
+              STATE=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '
+                [.jobs[] | select(.name == "Browsers (latest) (macos-latest)" or .name == "Browsers (latest)")] |
+                if length == 0 then "none"
+                elif any(.[]; .status != "completed") then "pending"
+                elif all(.[]; .conclusion == "success") then "passed"
+                else "failed" end')
+            fi
+            case "$STATE" in
+              passed) echo "Browser tests passed"; exit 0 ;;
+              failed) echo "Browser tests did not pass, skipping Browserstack tests (re-run this job to run them anyway)"; exit 1 ;;
+              *) echo "Browser tests status: $STATE, waiting..."; sleep 30 ;;
+            esac
+          done
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
