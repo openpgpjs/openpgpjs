@@ -1,3 +1,4 @@
+import * as stream from '@openpgp/web-stream-tools';
 import { expect } from 'chai';
 
 import openpgp from '../initOpenpgp.js';
@@ -371,6 +372,29 @@ NJCB6+LWtabSoVIjNVgKwyKqyTLaESNwC2ogZwkdE8qPGiDFEHo4Gg9zuRof
       pubKey
         .replace('\n-', '-')
     );
+  });
+
+  it('Dearmor streamed data with base64 lines not aligned to 4 characters', async function () {
+    const data = new Uint8Array(200).map((_, i) => i);
+    // wrap the base64 data so that the line breaks fall in the middle of a 4-character group
+    const base64 = btoa(String.fromCharCode(...data));
+    const lines = [
+      '-----BEGIN PGP MESSAGE-----\n',
+      '\n',
+      ...base64.match(/.{1,61}/g).map(line => line + '\n'),
+      '-----END PGP MESSAGE-----\n'
+    ];
+    const { data: fromString } = await openpgp.unarmor(lines.join(''));
+    expect(fromString).to.deep.equal(data);
+
+    const armoredStream = new ReadableStream({
+      start(controller) {
+        lines.forEach(line => controller.enqueue(line));
+        controller.close();
+      }
+    });
+    const { data: fromStream } = await openpgp.unarmor(armoredStream);
+    expect(await stream.readToEnd(fromStream)).to.deep.equal(data);
   });
 
   it('Armored messages use LF newlines', async function () {

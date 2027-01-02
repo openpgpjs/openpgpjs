@@ -83,7 +83,7 @@ export function decode(data) {
     // that we can safely base64-decode
     let length = buf.length;
     for (; length > 0 && (length - spaces) % 4 !== 0; length--) {
-      if (spacechars.includes(buf[length])) spaces--;
+      if (spacechars.includes(buf[length - 1])) spaces--;
     }
 
     const decoded = decodeChunk(buf.substr(0, length));
